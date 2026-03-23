@@ -33,11 +33,6 @@ export default function SetupScreen({ onForkCreated, onDemoSelected }: Props) {
     onForkCreated(id);
   }, [decision, context, steps, onForkCreated]);
 
-  const stepClass = (val: number) =>
-    val === steps
-      ? 'bg-[--color-accent]/10 text-[--color-accent] border-[--color-accent]/30'
-      : 'text-[--color-text-secondary] hover:text-[--color-text-primary] border-[--color-border] hover:border-[--color-border-hover]';
-
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-6">
       {/* Demo button */}
@@ -107,50 +102,31 @@ export default function SetupScreen({ onForkCreated, onDemoSelected }: Props) {
           />
         </div>
 
-        {/* Steps forward — using native radio inputs styled as buttons */}
-        <fieldset>
-          <legend className="font-mono text-xs text-[--color-text-secondary] mb-3 tracking-wide">
-            Steps forward
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            <label className={`px-4 py-2.5 rounded-lg font-mono text-sm cursor-pointer border transition-all duration-200 ${stepClass(3)}`}>
-              <input
-                type="radio"
-                name="steps"
-                value={3}
-                checked={steps === 3}
-                onChange={() => setSteps(3)}
-                className="sr-only"
-              />
-              <span>3 steps</span>
-              <span className="text-[10px] opacity-60 block mt-0.5">7 nodes, quick scan</span>
+        {/* Steps forward — slider */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <label htmlFor="steps-slider" className="font-mono text-xs text-[--color-text-secondary] tracking-wide">
+              Steps forward
             </label>
-            <label className={`px-4 py-2.5 rounded-lg font-mono text-sm cursor-pointer border transition-all duration-200 ${stepClass(4)}`}>
-              <input
-                type="radio"
-                name="steps"
-                value={4}
-                checked={steps === 4}
-                onChange={() => setSteps(4)}
-                className="sr-only"
-              />
-              <span>4 steps</span>
-              <span className="text-[10px] opacity-60 block mt-0.5">15 nodes, balanced</span>
-            </label>
-            <label className={`px-4 py-2.5 rounded-lg font-mono text-sm cursor-pointer border transition-all duration-200 ${stepClass(5)}`}>
-              <input
-                type="radio"
-                name="steps"
-                value={5}
-                checked={steps === 5}
-                onChange={() => setSteps(5)}
-                className="sr-only"
-              />
-              <span>5 steps</span>
-              <span className="text-[10px] opacity-60 block mt-0.5">31 nodes, deep dive</span>
-            </label>
+            <span className="font-mono text-sm text-[--color-accent]">
+              {steps} steps <span className="text-[--color-text-tertiary] text-xs">/ {Math.pow(2, steps + 1) - 1} nodes</span>
+            </span>
           </div>
-        </fieldset>
+          <input
+            id="steps-slider"
+            type="range"
+            min={2}
+            max={5}
+            step={1}
+            value={steps}
+            onChange={e => setSteps(Number(e.target.value))}
+            className="w-full slider-gold"
+          />
+          <div className="flex justify-between mt-1.5 font-mono text-[10px] text-[--color-text-muted]">
+            <span>quick</span>
+            <span>deep</span>
+          </div>
+        </div>
 
         {/* Submit */}
         <div className="flex items-center gap-6 pt-2">

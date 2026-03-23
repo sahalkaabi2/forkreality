@@ -1,9 +1,10 @@
 // FORKREALITY — Fork Engine
-// Generates a binary decision tree, then analyzes it for leverage points.
+// Iterative: expands one level at a time. Each node expansion = one AI call.
 
 import { TreeNode, TreeAnalysis } from '@/types';
 import { callLLM, parseLLMJson } from './ai';
-import { buildTreePrompt, buildAnalysisPrompt } from '@/prompts';
+import { buildExpandPrompt, buildAnalysisPrompt } from '@/prompts';
+import { findNode, getLeafNodes, getPathToNode, extractLabel } from './tree';
 import * as db from './db';
 
 // ─── SSE event system ───────────────────────────────────────
@@ -32,7 +33,46 @@ function emit(fieldId: string, event: any) {
   for (const cb of cbs) cb(event);
 }
 
-// ─── Main fork runner ───────────────────────────────────────
+// ─── Expand a single node via AI ────────────────────────────
+
+async function expandNodeViaAI(
+  decision: string,
+  context: string,
+  tree: TreeNode,
+  nodeId: string
+): Promise<TreeNode[]> {
+  const node = findNode(tree, nodeId);
+  if (!node) throw new Error(`Node ${nodeId} not found`);
+
+  const path = getPathToNode(tree, nodeId);
+  const raw = await callLLM(buildExpandPrompt(decision, context, node, path), 1024);
+  const result = parseLLMJson<{ children: TreeNode[] }>(raw);
+
+  if (!result.children || result.children.length !== 2) {
+    throw new Error('AI did not return exactly 2 children');
+  }
+
+  // Override IDs to be deterministic and unique
+  result.children[0].id = `${nodeId}-0`;
+  result.children[1].id = `${nodeId}-1`;
+
+  // Ensure children have empty children arrays
+  result.children[0].children = [];
+  result.children[1].children = [];
+
+  return result.children;
+}
+
+// ─── Apply expansion to tree (mutates in place for engine) ──
+
+function mutateExpansion(tree: TreeNode, parentId: string, children: TreeNode[]): void {
+  const node = findNode(tree, parentId);
+  if (node) {
+    node.children = children;
+  }
+}
+
+// ─── Main fork runner (iterative, level by level) ───────────
 
 export async function runFork(forkId: string): Promise<void> {
   const fork = db.getFork(forkId);
@@ -41,29 +81,57 @@ export async function runFork(forkId: string): Promise<void> {
   const { decision, context, steps } = fork.input;
 
   try {
-    // Step 1: Generate the tree
     db.updateForkStatus(forkId, 'generating');
 
-    const treeRaw = await callLLM(
-      buildTreePrompt(decision, context, steps),
-      steps <= 3 ? 4096 : steps <= 4 ? 8192 : 16384
-    );
-
-    const tree = parseLLMJson<TreeNode>(treeRaw);
-
-    // Ensure root probability is 1.0
-    tree.probability = 1.0;
-
+    // Create root node from the decision
+    const tree: TreeNode = {
+      id: 'root',
+      label: extractLabel(decision),
+      description: decision,
+      probability: 1.0,
+      children: [],
+    };
     db.setTree(forkId, tree);
 
-    emit(forkId, {
-      type: 'tree_complete',
-      fork_id: forkId,
-      tree,
-    });
+    emit(forkId, { type: 'tree_snapshot', tree: { ...tree } });
 
-    // Step 2: Analyze for leverage points
+    // Expand level by level
+    for (let step = 0; step < steps; step++) {
+      const leaves = getLeafNodes(tree);
+
+      // Expand all leaves in parallel
+      const expansions = await Promise.all(
+        leaves.map(async (leaf) => {
+          try {
+            const children = await expandNodeViaAI(decision, context, tree, leaf.id);
+            return { parentId: leaf.id, children, error: null };
+          } catch (err: any) {
+            console.error(`Failed to expand node ${leaf.id}:`, err.message);
+            return { parentId: leaf.id, children: [] as TreeNode[], error: err.message };
+          }
+        })
+      );
+
+      // Apply each expansion and emit events
+      for (const { parentId, children, error } of expansions) {
+        if (children.length === 2) {
+          mutateExpansion(tree, parentId, children);
+
+          emit(forkId, {
+            type: 'node_expanded',
+            parent_id: parentId,
+            children,
+          });
+        }
+      }
+
+      // Save tree after each level
+      db.setTree(forkId, tree);
+    }
+
+    // Leverage analysis
     db.updateForkStatus(forkId, 'analyzing');
+    emit(forkId, { type: 'status_changed', status: 'analyzing' });
 
     const analysisRaw = await callLLM(
       buildAnalysisPrompt(decision, context, tree),
@@ -74,19 +142,32 @@ export async function runFork(forkId: string): Promise<void> {
     db.setAnalysis(forkId, analysis);
 
     db.updateForkStatus(forkId, 'complete');
-    emit(forkId, {
-      type: 'analysis_complete',
-      fork_id: forkId,
-      analysis,
-    });
+    emit(forkId, { type: 'analysis_complete', analysis });
 
   } catch (err: any) {
     console.error('Fork failed:', err);
     db.updateForkStatus(forkId, 'error');
-    emit(forkId, {
-      type: 'error',
-      fork_id: forkId,
-      error: err.message,
-    });
+    emit(forkId, { type: 'error', error: err.message });
   }
+}
+
+// ─── Expand a single leaf (post-completion) ─────────────────
+
+export async function expandLeaf(forkId: string, nodeId: string): Promise<TreeNode[]> {
+  const fork = db.getFork(forkId);
+  if (!fork || !fork.tree) throw new Error('Fork or tree not found');
+
+  const { decision, context } = fork.input;
+  const tree = fork.tree;
+
+  const children = await expandNodeViaAI(decision, context, tree, nodeId);
+
+  // Apply and save
+  mutateExpansion(tree, nodeId, children);
+  db.setTree(forkId, tree);
+
+  // Emit event for any connected clients
+  emit(forkId, { type: 'node_expanded', parent_id: nodeId, children });
+
+  return children;
 }

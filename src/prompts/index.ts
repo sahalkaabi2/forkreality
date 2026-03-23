@@ -1,87 +1,62 @@
 // FORKREALITY — All LLM Prompts
-// Binary decision tree generation + leverage analysis.
+// Node-by-node expansion + leverage analysis.
+
+import { TreeNode } from '@/types';
 
 // ─── System Prompt ──────────────────────────────────────────
 
-export const SYSTEM_PROMPT = `You are a reality forking engine. You map decision points into binary trees of possible futures.
+export const SYSTEM_PROMPT = `You are a reality forking engine. You expand decision points into binary forks — exactly two possible futures at each step.
 
-You think in probabilities and consequences. At every node, reality forks into exactly two paths. You assign realistic probabilities based on the context given.
+You think in probabilities and consequences. You assign realistic probabilities based on context.
 
 CRITICAL RULES:
-- Every non-leaf node has EXACTLY 2 children. No exceptions.
-- Children probabilities must sum to 1.0 (within the parent's context).
+- Always generate EXACTLY 2 children. No more, no less.
+- Children probabilities must sum to the parent's probability.
 - Be specific, concrete, and grounded. Don't invent drama.
-- Probabilities should reflect real-world likelihood given the context.
-- Labels are short: 2-5 words. Descriptions are 1-2 concrete sentences.
-- The tree represents what COULD happen, not what SHOULD happen.
+- Probabilities reflect real-world likelihood given the context.
+- Labels: 2-5 words. Descriptions: 1-2 concrete sentences.
 
 OUTPUT FORMAT: Always respond with valid JSON. No markdown, no code fences, no explanation outside the JSON.`;
 
-// ─── Tree Generation ────────────────────────────────────────
+// ─── Node Expansion (the core call — used every step) ───────
 
-export function buildTreePrompt(
+export function buildExpandPrompt(
   decision: string,
   context: string,
-  steps: number
+  node: TreeNode,
+  pathFromRoot: TreeNode[]
 ): string {
-  const totalNodes = Math.pow(2, steps + 1) - 1;
-  const leafNodes = Math.pow(2, steps);
+  const isRoot = pathFromRoot.length <= 1;
+  const pathStr = pathFromRoot
+    .map((n, i) => `${'  '.repeat(i)}${i === 0 ? '' : '→ '}"${n.label}" (${Math.round(n.probability * 100)}%) — ${n.description}`)
+    .join('\n');
 
-  return `Generate a complete binary decision tree for this fork point.
+  return `Expand this fork point into two possible futures.
 
 THE DECISION: ${decision}
 CONTEXT: ${context || 'None provided.'}
-STEPS FORWARD: ${steps} (${totalNodes} total nodes, ${leafNodes} endpoints)
 
-STRUCTURE:
-- Step 0 (root): The decision point itself — where you stand right now
-- Step 1: The two main choices (e.g., "Stay" vs "Leave")
-- Step 2+: What happens next in each path — always a binary fork (succeed/fail, grow/stagnate, get clients/don't, etc.)
-- Final step: The endpoint of each path — where each reality lands
+${pathFromRoot.length > 1 ? `PATH SO FAR:\n${pathStr}\n` : ''}CURRENT NODE TO EXPAND:
+Label: "${node.label}"
+Description: "${node.description}"
+Probability: ${node.probability}
 
-Each step forward is one moment where reality forks. The further out, the more branches exist. Use the decision context to determine what timeframe each step represents.
+${isRoot
+  ? 'This is the ROOT — the decision itself. Generate the two main CHOICES (e.g., "Stay" vs "Leave", "Accept" vs "Decline").'
+  : 'Generate two possible OUTCOMES from this point. What are the two ways this could go?'}
 
-PROBABILITY RULES:
-- Root probability is 1.0
-- At each fork, the two children's probabilities must sum to their parent's probability
-- Be realistic. Don't default to 50/50 — use the context to weight the branches.
+Their probabilities must sum to ${node.probability}.
 
-Generate the COMPLETE tree as nested JSON. Every non-leaf must have exactly 2 children. Leaves have an empty children array.
-
+Respond with JSON:
 {
-  "id": "root",
-  "label": "<the decision in 2-5 words>",
-  "description": "<1-2 sentences: the situation right now>",
-  "probability": 1.0,
   "children": [
-    {
-      "id": "<unique-id>",
-      "label": "<choice A in 2-5 words>",
-      "description": "<what this choice means, 1-2 sentences>",
-      "probability": <0.0-1.0>,
-      "children": [
-        {
-          "id": "<unique-id>",
-          "label": "<outcome in 2-5 words>",
-          "description": "<what happens, 1-2 sentences>",
-          "probability": <0.0-1.0>,
-          "children": [...]
-        },
-        ...
-      ]
-    },
-    {
-      "id": "<unique-id>",
-      "label": "<choice B in 2-5 words>",
-      "description": "<what this choice means, 1-2 sentences>",
-      "probability": <0.0-1.0>,
-      "children": [...]
-    }
+    { "id": "a", "label": "<2-5 words>", "description": "<1-2 sentences>", "probability": <float> },
+    { "id": "b", "label": "<2-5 words>", "description": "<1-2 sentences>", "probability": <float> }
   ]
 }`;
 }
 
-// ─── Leverage Analysis ──────────────────────────────────────
+// ─── Leverage Analysis (after tree is built) ────────────────
 
 export function buildAnalysisPrompt(
   decision: string,

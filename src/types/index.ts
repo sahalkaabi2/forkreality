@@ -15,7 +15,7 @@ export interface TreeNode {
   id: string;
   label: string;             // short name, 2-5 words
   description: string;       // 1-2 sentences of what happens
-  probability: number;       // 0.0-1.0, children always sum to 1.0
+  probability: number;       // 0.0-1.0, children always sum to parent
   children: TreeNode[];      // always 0 or 2 children
 }
 
@@ -58,7 +58,10 @@ export interface Fork {
 
 // ─── SSE Events ─────────────────────────────────────────────
 
-export type SSEEventType =
-  | 'tree_complete'
-  | 'analysis_complete'
-  | 'error';
+export type SSEEvent =
+  | { type: 'tree_snapshot'; tree: TreeNode }
+  | { type: 'node_expanded'; parent_id: string; children: TreeNode[] }
+  | { type: 'status_changed'; status: ForkStatus }
+  | { type: 'analysis_complete'; analysis: TreeAnalysis }
+  | { type: 'error'; error: string }
+  | { type: 'keepalive' };

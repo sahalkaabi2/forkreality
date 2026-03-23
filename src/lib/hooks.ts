@@ -3,7 +3,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Fork, TreeNode, TreeAnalysis } from '@/types';
+import { Fork, TreeNode, TreeAnalysis, ForkStatus } from '@/types';
+import { applyExpansion } from './tree';
 
 // ─── Fetch fork state ───────────────────────────────────────
 
@@ -24,13 +25,14 @@ export function useFork(id: string | null) {
   return { fork, loading, refetch: fetch_ };
 }
 
-// ─── SSE stream subscription ────────────────────────────────
+// ─── SSE stream + incremental tree building ─────────────────
 
 export function useForkStream(forkId: string | null) {
-  const [status, setStatus] = useState<'generating' | 'analyzing' | 'complete' | 'error'>('generating');
+  const [status, setStatus] = useState<ForkStatus>('generating');
   const [tree, setTree] = useState<TreeNode | null>(null);
   const [analysis, setAnalysis] = useState<TreeAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [expandingNodes, setExpandingNodes] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (!forkId) return;
@@ -42,9 +44,16 @@ export function useForkStream(forkId: string | null) {
         const data = JSON.parse(event.data);
         if (data.type === 'keepalive') return;
 
-        if (data.type === 'tree_complete' && data.tree) {
+        if (data.type === 'tree_snapshot' && data.tree) {
           setTree(data.tree);
-          setStatus('analyzing');
+        }
+
+        if (data.type === 'node_expanded' && data.parent_id && data.children) {
+          setTree(prev => prev ? applyExpansion(prev, data.parent_id, data.children) : prev);
+        }
+
+        if (data.type === 'status_changed' && data.status) {
+          setStatus(data.status);
         }
 
         if (data.type === 'analysis_complete') {
@@ -64,7 +73,33 @@ export function useForkStream(forkId: string | null) {
     return () => { es.close(); };
   }, [forkId]);
 
-  return { status, tree, analysis, error };
+  // Expand a leaf node (post-completion)
+  const expandNode = useCallback(async (nodeId: string) => {
+    if (!forkId) return;
+    setExpandingNodes(prev => new Set(prev).add(nodeId));
+
+    try {
+      const res = await fetch(`/api/field/${forkId}/expand`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ node_id: nodeId }),
+      });
+      const { children } = await res.json();
+      if (children && children.length === 2) {
+        setTree(prev => prev ? applyExpansion(prev, nodeId, children) : prev);
+      }
+    } catch (err) {
+      console.error('Failed to expand node:', err);
+    } finally {
+      setExpandingNodes(prev => {
+        const next = new Set(prev);
+        next.delete(nodeId);
+        return next;
+      });
+    }
+  }, [forkId]);
+
+  return { status, tree, analysis, error, expandNode, expandingNodes };
 }
 
 // ─── Probability color ──────────────────────────────────────

@@ -1,7 +1,9 @@
 // GET: SSE stream for real-time fork updates
+// Sends current tree snapshot on connect, then streams incremental updates.
 
 import { NextRequest } from 'next/server';
 import { subscribe } from '@/lib/engine';
+import * as db from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +24,18 @@ export async function GET(
           // Stream closed
         }
       };
+
+      // Send current state so client catches up
+      const fork = db.getFork(forkId);
+      if (fork?.tree) {
+        send(JSON.stringify({ type: 'tree_snapshot', tree: fork.tree }));
+      }
+      if (fork?.status) {
+        send(JSON.stringify({ type: 'status_changed', status: fork.status }));
+      }
+      if (fork?.analysis) {
+        send(JSON.stringify({ type: 'analysis_complete', analysis: fork.analysis }));
+      }
 
       const keepalive = setInterval(() => {
         send(JSON.stringify({ type: 'keepalive' }));

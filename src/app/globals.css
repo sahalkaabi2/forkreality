@@ -171,3 +171,48 @@ body {
   border-radius: 1px;
   opacity: 0.6;
 }
+
+/* ─── Range Slider (gold theme) ─── */
+
+.slider-gold {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: #1e1e38;
+  outline: none;
+  cursor: pointer;
+}
+
+.slider-gold::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  border: 2px solid #0b0b14;
+  box-shadow: 0 0 10px rgba(212, 168, 67, 0.3);
+  cursor: pointer;
+  transition: box-shadow 0.2s;
+}
+
+.slider-gold::-webkit-slider-thumb:hover {
+  box-shadow: 0 0 18px rgba(212, 168, 67, 0.5);
+}
+
+.slider-gold::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  border: 2px solid #0b0b14;
+  box-shadow: 0 0 10px rgba(212, 168, 67, 0.3);
+  cursor: pointer;
+}
+
+.slider-gold::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: #1e1e38;
+}
