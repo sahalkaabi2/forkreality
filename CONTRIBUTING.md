@@ -38,9 +38,30 @@ Thanks for your interest in contributing! Here's how to get started.
 
 ## What to Work On
 
+### New Lenses on the Future
+
+The core idea of ForkReality is *seeing what comes next*. We welcome entirely new ways to look at the future — not just code fixes. If you have an idea for a new analysis mode, visualization, or decision framework, open an issue or PR:
+
+- **New tree types** — weighted multi-branch (not just binary), temporal trees with time decay, adversarial trees (best case vs. worst case)
+- **Alternative visualizations** — timeline view, sankey diagrams, probability heatmaps, radial/sunburst trees
+- **New analysis modes** — regret minimization, expected value ranking, scenario comparison (side-by-side trees for different choices), Monte Carlo simulation overlays
+- **Domain-specific lenses** — career decisions, financial modeling, relationship dynamics, startup strategy, health choices
+- **Export & sharing** — PDF reports, shareable tree links, embeddable widgets
+
+### Ideas Without Code
+
+You don't need to write code to contribute. Open a [GitHub Issue](https://github.com/salimalkaabi/forkreality/issues) tagged `idea` to propose:
+
+- A new way to visualize or interact with decision trees
+- A decision framework or mental model that could be built into the analysis
+- Real-world use cases that would require new features
+- Prompting strategies that produce better or more calibrated predictions
+
+### Code Contributions
+
 - Bug fixes
 - New AI provider integrations
-- UI/UX improvements
+- UI/UX improvements and mobile responsiveness
 - Performance optimizations
 - Documentation improvements
 

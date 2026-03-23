@@ -179,12 +179,15 @@ Open **[localhost:3000](http://localhost:3000)** → describe your decision → 
 
 ## 🤝 Contributing
 
-Contributions welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+Contributions welcome — and **you don't need to write code**. See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
-Areas where help is most impactful:
-- **UI/UX** — mobile responsiveness, accessibility, new visualization modes
-- **AI providers** — additional integrations, prompt improvements
-- **Features** — export to PDF, shareable tree links, comparison mode
+We especially want new ways to look at the future:
+
+- **New tree types** — multi-branch, temporal, adversarial (best vs worst case)
+- **New visualizations** — timelines, sankey diagrams, radial trees, probability heatmaps
+- **New analysis modes** — regret minimization, scenario comparison, Monte Carlo overlays
+- **Domain lenses** — career, finance, health, startups, relationships
+- **Ideas & frameworks** — open an issue tagged `idea`, no code needed
 
 ## 📄 License
 
