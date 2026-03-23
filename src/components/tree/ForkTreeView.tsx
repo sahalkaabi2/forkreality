@@ -1,13 +1,15 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { TreeNode } from '@/types';
 import { getProbabilityColor } from '@/lib/hooks';
-import { getTreeDepth, getMostProbablePath, getMostProbablePathIds } from '@/lib/tree';
-import { motion, AnimatePresence } from 'framer-motion';
+import { getTreeDepth, getMostProbablePathIds } from '@/lib/tree';
+import { motion } from 'framer-motion';
 
 interface Props {
   tree: TreeNode;
+  selectedId: string | null;
+  onSelectNode: (id: string | null) => void;
   onExpand?: (nodeId: string) => void;
   expandingNodes?: Set<string>;
   canExpand?: boolean;
@@ -44,7 +46,7 @@ function computeLayout(tree: TreeNode): { nodes: LayoutNode[]; lines: LayoutLine
   const depth = getTreeDepth(tree);
   const leafCount = Math.max(countLeaves(tree), 1);
   const totalWidth = Math.max(leafCount * (NODE_W + LEAF_GAP), NODE_W + 100);
-  const totalHeight = (depth + 1) * LEVEL_H + NODE_H;
+  const totalHeight = (depth + 1) * LEVEL_H + NODE_H + 60;
 
   const nodes: LayoutNode[] = [];
   const lines: LayoutLine[] = [];
@@ -78,7 +80,6 @@ function computeLayout(tree: TreeNode): { nodes: LayoutNode[]; lines: LayoutLine
   }
 
   layout(tree, 0, 0, totalWidth);
-
   return { nodes, lines, width: totalWidth, height: totalHeight };
 }
 
@@ -87,7 +88,7 @@ function computeLayout(tree: TreeNode): { nodes: LayoutNode[]; lines: LayoutLine
 function NodeCard({
   layoutNode,
   isSelected,
-  isOnMostProbablePath,
+  isOnPath,
   isMostProbableLeaf,
   onClick,
   onExpand,
@@ -96,7 +97,7 @@ function NodeCard({
 }: {
   layoutNode: LayoutNode;
   isSelected: boolean;
-  isOnMostProbablePath: boolean;
+  isOnPath: boolean;
   isMostProbableLeaf: boolean;
   onClick: () => void;
   onExpand?: () => void;
@@ -115,27 +116,20 @@ function NodeCard({
       animate={{ opacity: 1, scale: 1 }}
       transition={{ delay: depth * 0.08, duration: 0.3 }}
       className={`absolute ${isSelected ? 'z-20' : 'z-10'}`}
-      style={{
-        left: x - NODE_W / 2,
-        top: y,
-        width: NODE_W,
-      }}
+      style={{ left: x - NODE_W / 2, top: y, width: NODE_W }}
     >
       <div
         onClick={onClick}
         className={`rounded-xl p-3 border cursor-pointer transition-all duration-200 ${
           isSelected
             ? 'bg-[--color-surface-elevated] border-[--color-accent]/50 shadow-[0_0_20px_rgba(212,168,67,0.15)]'
-            : isOnMostProbablePath
+            : isOnPath
               ? 'bg-[--color-surface-elevated] border-[--color-accent]/30 shadow-[0_0_12px_rgba(212,168,67,0.08)]'
               : 'bg-[--color-surface] border-[--color-border] hover:border-[--color-border-hover] hover:bg-[--color-surface-hover]'
         } ${isRoot ? 'border-[--color-accent]/30' : ''}`}
       >
-        {/* Probability badge + tags */}
         <div className="flex items-center justify-between mb-1.5">
-          <span className="font-mono text-[11px] font-medium" style={{ color: pColor }}>
-            {pct}%
-          </span>
+          <span className="font-mono text-[11px] font-medium" style={{ color: pColor }}>{pct}%</span>
           <div className="flex items-center gap-1">
             {isMostProbableLeaf && (
               <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[--color-accent]/15 text-[--color-accent] font-medium">
@@ -155,14 +149,12 @@ function NodeCard({
           </div>
         </div>
 
-        {/* Label */}
-        <h3 className={`font-serif leading-tight ${
-          isOnMostProbablePath ? 'text-[--color-text-primary]' : 'text-[--color-text-primary]'
-        } ${isRoot ? 'text-sm font-semibold' : 'text-[13px] font-medium'}`}>
+        <h3 className={`font-serif leading-tight text-[--color-text-primary] ${
+          isRoot ? 'text-sm font-semibold' : 'text-[13px] font-medium'
+        }`}>
           {node.label}
         </h3>
 
-        {/* Probability bar */}
         <div className="mt-2 w-full h-1 bg-[--color-border-subtle] rounded-full overflow-hidden">
           <div
             className="h-full rounded-full transition-all duration-500"
@@ -171,7 +163,6 @@ function NodeCard({
         </div>
       </div>
 
-      {/* Expand button for leaf nodes */}
       {isLeaf && canExpand && onExpand && (
         <button
           type="button"
@@ -193,196 +184,75 @@ function NodeCard({
   );
 }
 
-// ─── Most probable path summary ─────────────────────────────
+// ─── Main tree canvas (just the tree, no panels) ────────────
 
-function MostProbablePathSummary({ path }: { path: TreeNode[] }) {
-  if (path.length < 3) return null; // need at least root + choice + outcome
-
-  const leaf = path[path.length - 1];
-  const pct = Math.round(leaf.probability * 100);
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="bg-[--color-surface] border border-[--color-accent]/20 rounded-xl p-5 shadow-[0_0_20px_rgba(212,168,67,0.06)]"
-    >
-      <div className="flex items-center gap-2 mb-3">
-        <div className="w-2 h-2 rounded-full bg-[--color-accent]" />
-        <span className="font-mono text-[11px] text-[--color-accent] tracking-widest uppercase font-medium">
-          Most Probable Reality
-        </span>
-        <div className="flex-1" />
-        <span className="font-mono text-sm text-[--color-accent] font-medium">{pct}%</span>
-      </div>
-      <div className="flex items-center gap-0 flex-wrap">
-        {path.slice(1).map((node, i) => (
-          <div key={node.id} className="flex items-center">
-            {i > 0 && (
-              <span className="font-mono text-[--color-accent]/40 mx-2 text-xs shrink-0">&rarr;</span>
-            )}
-            <span className="font-serif text-sm text-[--color-text-primary]">
-              {node.label}
-            </span>
-          </div>
-        ))}
-      </div>
-      <p className="font-serif text-xs text-[--color-text-tertiary] mt-3 leading-relaxed">
-        This is the path reality is most likely to take based on current probabilities.
-        The leverage points below show where you can shift it.
-      </p>
-    </motion.div>
-  );
-}
-
-// ─── Main tree view ─────────────────────────────────────────
-
-export default function ForkTreeView({ tree, onExpand, expandingNodes, canExpand }: Props) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+export default function ForkTreeView({ tree, selectedId, onSelectNode, onExpand, expandingNodes, canExpand }: Props) {
   const layout = useMemo(() => computeLayout(tree), [tree]);
-
-  // Compute most probable path
-  const mostProbablePath = useMemo(() => getMostProbablePath(tree), [tree]);
   const mostProbableIds = useMemo(() => getMostProbablePathIds(tree), [tree]);
-  const mostProbableLeafId = mostProbablePath.length > 0
-    ? mostProbablePath[mostProbablePath.length - 1].id
-    : null;
-
-  // Only show path highlight when tree has at least 2 levels
   const hasEnoughDepth = getTreeDepth(tree) >= 2;
 
-  const selectedNode = layout.nodes.find(n => n.node.id === selectedId);
+  // Find most probable leaf
+  const mostProbableLeafId = useMemo(() => {
+    if (!hasEnoughDepth) return null;
+    let node = tree;
+    while (node.children.length === 2) {
+      node = node.children[0].probability >= node.children[1].probability
+        ? node.children[0] : node.children[1];
+    }
+    return node.id;
+  }, [tree, hasEnoughDepth]);
 
   return (
-    <div className="space-y-6">
-      {/* Most probable path summary */}
-      {hasEnoughDepth && <MostProbablePathSummary path={mostProbablePath} />}
-
-      {/* Tree container - scrollable */}
-      <div className="overflow-x-auto overflow-y-visible pb-4">
-        <div
-          className="relative"
-          style={{
-            width: layout.width,
-            height: layout.height,
-            minWidth: '100%',
-          }}
+    <div className="overflow-auto h-full">
+      <div
+        className="relative"
+        style={{
+          width: layout.width,
+          height: layout.height,
+          minWidth: '100%',
+        }}
+      >
+        {/* SVG connector lines */}
+        <svg
+          className="absolute inset-0 pointer-events-none"
+          width={layout.width}
+          height={layout.height}
         >
-          {/* SVG connector lines */}
-          <svg
-            className="absolute inset-0 pointer-events-none"
-            width={layout.width}
-            height={layout.height}
-          >
-            {layout.lines.map((line, i) => {
-              const isOnPath = hasEnoughDepth && mostProbableIds.has(line.childId);
-              const pColor = isOnPath ? '#d4a843' : getProbabilityColor(line.probability);
-              const midY = (line.y1 + line.y2) / 2;
-              return (
-                <motion.path
-                  key={line.key}
-                  initial={{ pathLength: 0, opacity: 0 }}
-                  animate={{ pathLength: 1, opacity: 1 }}
-                  transition={{ delay: 0.1 + i * 0.03, duration: 0.3 }}
-                  d={`M ${line.x1} ${line.y1} C ${line.x1} ${midY}, ${line.x2} ${midY}, ${line.x2} ${line.y2}`}
-                  fill="none"
-                  stroke={pColor}
-                  strokeWidth={isOnPath ? 2.5 : 1.5}
-                  strokeOpacity={isOnPath ? 0.7 : 0.3}
-                />
-              );
-            })}
-          </svg>
+          {layout.lines.map((line, i) => {
+            const isOnPath = hasEnoughDepth && mostProbableIds.has(line.childId);
+            const pColor = isOnPath ? '#d4a843' : getProbabilityColor(line.probability);
+            const midY = (line.y1 + line.y2) / 2;
+            return (
+              <motion.path
+                key={line.key}
+                initial={{ pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ delay: 0.1 + i * 0.03, duration: 0.3 }}
+                d={`M ${line.x1} ${line.y1} C ${line.x1} ${midY}, ${line.x2} ${midY}, ${line.x2} ${line.y2}`}
+                fill="none"
+                stroke={pColor}
+                strokeWidth={isOnPath ? 2.5 : 1.5}
+                strokeOpacity={isOnPath ? 0.7 : 0.3}
+              />
+            );
+          })}
+        </svg>
 
-          {/* Node cards */}
-          {layout.nodes.map((ln) => (
-            <NodeCard
-              key={ln.node.id}
-              layoutNode={ln}
-              isSelected={selectedId === ln.node.id}
-              isOnMostProbablePath={hasEnoughDepth && mostProbableIds.has(ln.node.id)}
-              isMostProbableLeaf={ln.node.id === mostProbableLeafId && ln.node.children.length === 0}
-              onClick={() => setSelectedId(selectedId === ln.node.id ? null : ln.node.id)}
-              onExpand={onExpand ? () => onExpand(ln.node.id) : undefined}
-              isExpanding={expandingNodes?.has(ln.node.id)}
-              canExpand={canExpand}
-            />
-          ))}
-        </div>
+        {/* Node cards */}
+        {layout.nodes.map((ln) => (
+          <NodeCard
+            key={ln.node.id}
+            layoutNode={ln}
+            isSelected={selectedId === ln.node.id}
+            isOnPath={hasEnoughDepth && mostProbableIds.has(ln.node.id)}
+            isMostProbableLeaf={ln.node.id === mostProbableLeafId && ln.node.children.length === 0}
+            onClick={() => onSelectNode(selectedId === ln.node.id ? null : ln.node.id)}
+            onExpand={onExpand ? () => onExpand(ln.node.id) : undefined}
+            isExpanding={expandingNodes?.has(ln.node.id)}
+            canExpand={canExpand}
+          />
+        ))}
       </div>
-
-      {/* Detail panel for selected node */}
-      <AnimatePresence>
-        {selectedNode && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            className="bg-[--color-surface] border border-[--color-border] rounded-xl p-6 accent-bar-left pl-8"
-          >
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <h3 className="font-serif text-lg text-[--color-text-primary] font-medium">
-                  {selectedNode.node.label}
-                </h3>
-                {hasEnoughDepth && mostProbableIds.has(selectedNode.node.id) && (
-                  <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[--color-accent]/10 text-[--color-accent]">
-                    on most likely path
-                  </span>
-                )}
-              </div>
-              <span
-                className="font-mono text-sm font-medium"
-                style={{ color: getProbabilityColor(selectedNode.node.probability) }}
-              >
-                {Math.round(selectedNode.node.probability * 100)}% probability
-              </span>
-            </div>
-            <p className="font-serif text-sm text-[--color-text-secondary] leading-relaxed">
-              {selectedNode.node.description}
-            </p>
-            {selectedNode.node.children.length === 2 && (
-              <div className="mt-4 pt-4 border-t border-[--color-border-subtle]">
-                <span className="font-mono text-[10px] text-[--color-text-tertiary] tracking-widest uppercase">
-                  Forks into
-                </span>
-                <div className="flex gap-3 mt-2">
-                  {selectedNode.node.children.map(child => {
-                    const isChildOnPath = hasEnoughDepth && mostProbableIds.has(child.id);
-                    return (
-                      <button
-                        type="button"
-                        key={child.id}
-                        onClick={() => setSelectedId(child.id)}
-                        className={`flex-1 text-left p-3 rounded-lg border transition-colors cursor-pointer ${
-                          isChildOnPath
-                            ? 'bg-[--color-accent]/5 border-[--color-accent]/20 hover:border-[--color-accent]/40'
-                            : 'bg-[--color-surface-elevated] border-[--color-border] hover:border-[--color-border-hover]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className="font-mono text-[11px] font-medium"
-                            style={{ color: getProbabilityColor(child.probability) }}
-                          >
-                            {Math.round(child.probability * 100)}%
-                          </span>
-                          {isChildOnPath && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-[--color-accent]" />
-                          )}
-                        </div>
-                        <span className="font-serif text-sm text-[--color-text-primary] block mt-0.5">
-                          {child.label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
