@@ -1,6 +1,5 @@
 // FORKREALITY — AI Client
 // Multi-provider LLM support. Provider controlled by env vars.
-// Includes dev logging: every call is captured with prompt/response/timing.
 
 import { SYSTEM_PROMPT } from '@/prompts';
 
@@ -13,76 +12,7 @@ if (!AI_API_KEY) {
   console.warn('FORKREALITY: No AI_API_KEY (or ANTHROPIC_API_KEY) set in .env.local');
 }
 
-// ─── Dev Log ────────────────────────────────────────────────────
-
-export interface AICallLog {
-  id: number;
-  timestamp: string;
-  label: string;
-  provider: string;
-  model: string;
-  prompt_length: number;
-  prompt_preview: string;    // first 300 chars
-  prompt_full: string;
-  response_length: number;
-  response_preview: string;  // first 500 chars
-  response_full: string;
-  duration_ms: number;
-  max_tokens: number;
-  error: string | null;
-}
-
-const globalForLog = globalThis as unknown as {
-  __forkreality_ai_logs?: AICallLog[];
-  __forkreality_ai_log_id?: number;
-  __forkreality_ai_log_listeners?: ((log: AICallLog) => void)[];
-};
-if (!globalForLog.__forkreality_ai_logs) globalForLog.__forkreality_ai_logs = [];
-if (!globalForLog.__forkreality_ai_log_id) globalForLog.__forkreality_ai_log_id = 0;
-if (!globalForLog.__forkreality_ai_log_listeners) globalForLog.__forkreality_ai_log_listeners = [];
-
-export function getAILogs(): AICallLog[] {
-  return globalForLog.__forkreality_ai_logs!;
-}
-
-export function clearAILogs(): void {
-  globalForLog.__forkreality_ai_logs!.length = 0;
-  globalForLog.__forkreality_ai_log_id = 0;
-}
-
-export function subscribeAILogs(cb: (log: AICallLog) => void): () => void {
-  globalForLog.__forkreality_ai_log_listeners!.push(cb);
-  return () => {
-    const idx = globalForLog.__forkreality_ai_log_listeners!.indexOf(cb);
-    if (idx >= 0) globalForLog.__forkreality_ai_log_listeners!.splice(idx, 1);
-  };
-}
-
-function logCall(log: AICallLog) {
-  globalForLog.__forkreality_ai_logs!.push(log);
-  // Keep last 200 logs
-  if (globalForLog.__forkreality_ai_logs!.length > 200) {
-    globalForLog.__forkreality_ai_logs!.shift();
-  }
-  for (const cb of globalForLog.__forkreality_ai_log_listeners!) cb(log);
-}
-
-// Detect call type from prompt content
-function detectLabel(prompt: string): string {
-  if (prompt.includes('prepare a timeline simulation')) return 'initial-analysis';
-  if (prompt.includes('reality fork evaluator')) return 'fork-evaluator';
-  if (prompt.includes('generating structural events')) return 'structural-events';
-  if (prompt.includes('simulating') && prompt.includes('psychology')) {
-    const match = prompt.match(/simulating (.+?)'s psychology/);
-    return match ? `agent-reaction:${match[1]}` : 'agent-reaction';
-  }
-  if (prompt.includes('Write a narrative summary')) return 'step-summary';
-  if (prompt.includes('decision brief')) return 'decision-brief';
-  if (prompt.includes('noise event')) return 'noise-event';
-  return 'unknown';
-}
-
-// ─── Anthropic ──────────────────────────────────────────────────
+// ─── Anthropic ──────────────────────────────────────────────
 
 async function callAnthropic(prompt: string, maxTokens: number): Promise<string> {
   const Anthropic = (await import('@anthropic-ai/sdk')).default;
@@ -98,7 +28,7 @@ async function callAnthropic(prompt: string, maxTokens: number): Promise<string>
   return block.text;
 }
 
-// ─── OpenAI-compatible (OpenAI, DeepSeek, Qwen, custom) ────────
+// ─── OpenAI-compatible (OpenAI, DeepSeek, Qwen, custom) ────
 
 const OPENAI_BASE_URLS: Record<string, string> = {
   openai: 'https://api.openai.com/v1',
@@ -121,7 +51,7 @@ async function callOpenAICompatible(prompt: string, maxTokens: number): Promise<
   return response.choices[0]?.message?.content || '';
 }
 
-// ─── Google Gemini ──────────────────────────────────────────────
+// ─── Google Gemini ──────────────────────────────────────────
 
 async function callGoogle(prompt: string, maxTokens: number): Promise<string> {
   const { GoogleGenerativeAI } = await import('@google/generative-ai');
@@ -137,50 +67,18 @@ async function callGoogle(prompt: string, maxTokens: number): Promise<string> {
   return result.response.text();
 }
 
-// ─── Router with logging ────────────────────────────────────────
+// ─── Router ─────────────────────────────────────────────────
 
 const OPENAI_COMPATIBLE = new Set(['openai', 'deepseek', 'qwen']);
 
 export async function callLLM(prompt: string, maxTokens: number = 4096): Promise<string> {
-  const label = detectLabel(prompt);
-  const start = Date.now();
-  const logId = ++globalForLog.__forkreality_ai_log_id!;
-
-  let response = '';
-  let error: string | null = null;
-
-  try {
-    if (AI_PROVIDER === 'anthropic') response = await callAnthropic(prompt, maxTokens);
-    else if (AI_PROVIDER === 'google') response = await callGoogle(prompt, maxTokens);
-    else if (OPENAI_COMPATIBLE.has(AI_PROVIDER)) response = await callOpenAICompatible(prompt, maxTokens);
-    else response = await callOpenAICompatible(prompt, maxTokens);
-  } catch (err: any) {
-    error = err.message || 'Unknown error';
-    throw err;
-  } finally {
-    const duration = Date.now() - start;
-    logCall({
-      id: logId,
-      timestamp: new Date().toISOString(),
-      label,
-      provider: AI_PROVIDER,
-      model: AI_MODEL,
-      prompt_length: prompt.length,
-      prompt_preview: prompt.slice(0, 300),
-      prompt_full: prompt,
-      response_length: response.length,
-      response_preview: response.slice(0, 500),
-      response_full: response,
-      duration_ms: duration,
-      max_tokens: maxTokens,
-      error,
-    });
-  }
-
-  return response;
+  if (AI_PROVIDER === 'anthropic') return callAnthropic(prompt, maxTokens);
+  if (AI_PROVIDER === 'google') return callGoogle(prompt, maxTokens);
+  if (OPENAI_COMPATIBLE.has(AI_PROVIDER)) return callOpenAICompatible(prompt, maxTokens);
+  return callOpenAICompatible(prompt, maxTokens);
 }
 
-// ─── JSON Parser ────────────────────────────────────────────────
+// ─── JSON Parser ────────────────────────────────────────────
 
 export function parseLLMJson<T>(raw: string): T {
   let cleaned = raw.trim();

@@ -1,4 +1,4 @@
-// GET: SSE stream for real-time simulation updates
+// GET: SSE stream for real-time fork updates
 
 import { NextRequest } from 'next/server';
 import { subscribe } from '@/lib/engine';
@@ -9,7 +9,7 @@ export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id: simulationId } = await params;
+  const { id: forkId } = await params;
 
   const stream = new ReadableStream({
     start(controller) {
@@ -23,22 +23,20 @@ export async function GET(
         }
       };
 
-      // Send keepalive
       const keepalive = setInterval(() => {
         send(JSON.stringify({ type: 'keepalive' }));
       }, 15000);
 
-      const unsubscribe = subscribe(simulationId, (event) => {
+      const unsubscribe = subscribe(forkId, (event) => {
         send(JSON.stringify(event));
 
-        if (event.type === 'simulation_complete' || event.type === 'simulation_error') {
+        if (event.type === 'analysis_complete' || event.type === 'error') {
           clearInterval(keepalive);
           unsubscribe();
           try { controller.close(); } catch { /* already closed */ }
         }
       });
 
-      // Cleanup on abort
       _request.signal.addEventListener('abort', () => {
         clearInterval(keepalive);
         unsubscribe();

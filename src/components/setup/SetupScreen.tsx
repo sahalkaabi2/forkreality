@@ -1,68 +1,70 @@
 'use client';
 
-import { useState } from 'react';
-import { SimulationScenario, Granularity } from '@/types';
+import { useState, useCallback } from 'react';
+import { DecisionInput } from '@/types';
 
 interface Props {
-  onSimulationCreated: (id: string) => void;
+  onForkCreated: (id: string) => void;
   onDemoSelected: () => void;
 }
 
-const TIME_HORIZONS = ['3 months', '6 months', '1 year', '18 months', '2 years'];
-const GRANULARITIES: { value: Granularity; label: string; description: string }[] = [
-  { value: 'weekly', label: 'Weekly', description: 'Most detailed, more AI calls' },
-  { value: 'biweekly', label: 'Biweekly', description: 'Good balance' },
-  { value: 'monthly', label: 'Monthly', description: 'Broader strokes, faster' },
-];
-
-export default function SetupScreen({ onSimulationCreated, onDemoSelected }: Props) {
+export default function SetupScreen({ onForkCreated, onDemoSelected }: Props) {
   const [decision, setDecision] = useState('');
   const [context, setContext] = useState('');
-  const [timeHorizon, setTimeHorizon] = useState('6 months');
-  const [granularity, setGranularity] = useState<Granularity>('biweekly');
+  const [steps, setSteps] = useState(4);
   const [submitting, setSubmitting] = useState(false);
 
   const canSubmit = decision.length >= 80;
+  const progress = Math.min(decision.length / 80, 1);
 
-  const handleSubmit = async () => {
+  const handleSubmit = useCallback(async () => {
     setSubmitting(true);
-    const scenario: SimulationScenario = {
-      decision_description: decision,
+    const scenario: DecisionInput = {
+      decision,
       context,
-      time_horizon: timeHorizon,
-      granularity,
+      steps,
     };
-    const res = await fetch('/api/simulations', {
+    const res = await fetch('/api/fields', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ scenario }),
     });
     const { id } = await res.json();
-    onSimulationCreated(id);
-  };
+    onForkCreated(id);
+  }, [decision, context, steps, onForkCreated]);
+
+  const stepClass = (val: number) =>
+    val === steps
+      ? 'bg-[--color-accent]/10 text-[--color-accent] border-[--color-accent]/30'
+      : 'text-[--color-text-secondary] hover:text-[--color-text-primary] border-[--color-border] hover:border-[--color-border-hover]';
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-6">
       {/* Demo button */}
       <button
+        type="button"
         onClick={onDemoSelected}
-        className="fixed top-6 right-6 font-mono text-xs tracking-widest uppercase px-5 py-2.5 border border-[#1e1e1e] text-[#555] hover:text-[#eee] hover:border-[#555] transition-colors"
+        className="fixed top-6 right-6 font-mono text-xs tracking-widest uppercase px-5 py-2.5 rounded border border-[--color-border] text-[--color-text-secondary] hover:text-[--color-accent] hover:border-[--color-accent-dim] transition-all duration-300"
       >
-        Run Demo
+        Try Demo
       </button>
 
-      <div className="w-full max-w-2xl space-y-12 animate-in fade-in duration-700">
+      <div className="w-full max-w-2xl space-y-10">
         {/* Title */}
-        <div>
-          <span className="font-mono text-xs text-[#555] tracking-[0.3em] uppercase block mb-3">
-            FORKREALITY
-          </span>
-          <h1 className="font-serif text-3xl font-light tracking-tight mb-2">
+        <div className="space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-px bg-[--color-accent]" />
+            <span className="font-mono text-xs text-[--color-accent] tracking-[0.3em] uppercase">
+              FORKREALITY
+            </span>
+          </div>
+          <h1 className="font-display text-5xl font-light tracking-tight text-[--color-text-primary]">
             What decision are you facing?
           </h1>
-          <p className="font-serif text-sm text-[#555]">
-            Describe your situation. The AI will identify the people involved,
-            generate the possible realities, and find the fork points.
+          <p className="font-serif text-base text-[--color-text-secondary] leading-relaxed max-w-lg">
+            Describe the fork point. The AI will map every branch — what happens
+            if you go left, what happens if you go right — with probabilities
+            and leverage points.
           </p>
         </div>
 
@@ -71,91 +73,98 @@ export default function SetupScreen({ onSimulationCreated, onDemoSelected }: Pro
           <textarea
             value={decision}
             onChange={e => setDecision(e.target.value)}
-            placeholder="Describe the decision you need to make. What's the situation? Who's involved? What's at stake? The more context you give, the more real the simulation."
-            className="w-full h-44 bg-[#101010] border border-[#1e1e1e] rounded px-4 py-3 font-serif text-[#eee] placeholder-[#333] resize-none focus:outline-none focus:border-[#333] transition-colors"
+            placeholder="Describe the decision you need to make. What's the fork? What are the two paths? The more context you give, the more realistic the probability tree."
+            className="w-full h-44 bg-[--color-surface] border border-[--color-border] rounded-lg px-5 py-4 font-serif text-[--color-text-primary] placeholder-[--color-text-muted] resize-none focus:outline-none focus:border-[--color-accent-dim] focus:ring-1 focus:ring-[--color-accent-glow] transition-all duration-300"
           />
-          <div className="flex justify-between mt-1">
-            <span className="font-mono text-xs text-[#333]">
-              {decision.length < 80 ? `${80 - decision.length} more characters` : 'Good'}
-            </span>
+          <div className="flex items-center justify-between mt-2">
+            <div className="flex items-center gap-3">
+              <div className="w-24 h-1 bg-[--color-border-subtle] rounded-full overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${progress * 100}%`,
+                    backgroundColor: canSubmit ? 'var(--color-positive)' : 'var(--color-accent)',
+                  }}
+                />
+              </div>
+              <span className="font-mono text-xs text-[--color-text-tertiary]">
+                {canSubmit ? 'Ready' : `${80 - decision.length} more characters`}
+              </span>
+            </div>
           </div>
         </div>
 
         {/* Context (optional) */}
         <div>
-          <label className="font-mono text-xs text-[#555] block mb-2">
-            Additional context <span className="text-[#333]">(optional)</span>
+          <label className="font-mono text-xs text-[--color-text-secondary] block mb-2.5 tracking-wide">
+            Additional context <span className="text-[--color-text-muted]">(optional)</span>
           </label>
           <textarea
             value={context}
             onChange={e => setContext(e.target.value)}
-            placeholder="Industry, timing, constraints, relationships, anything that shapes the decision..."
-            className="w-full h-24 bg-[#101010] border border-[#1e1e1e] rounded px-4 py-3 font-serif text-sm text-[#eee] placeholder-[#333] resize-none focus:outline-none focus:border-[#333] transition-colors"
+            placeholder="Financial situation, relationships, constraints, timeline pressures, how far ahead you're thinking..."
+            className="w-full h-24 bg-[--color-surface] border border-[--color-border] rounded-lg px-5 py-4 font-serif text-sm text-[--color-text-primary] placeholder-[--color-text-muted] resize-none focus:outline-none focus:border-[--color-accent-dim] focus:ring-1 focus:ring-[--color-accent-glow] transition-all duration-300"
           />
         </div>
 
-        {/* Time horizon + Granularity */}
-        <div className="grid grid-cols-2 gap-8">
-          <div>
-            <label className="font-mono text-xs text-[#555] block mb-3">
-              How far forward?
+        {/* Steps forward — using native radio inputs styled as buttons */}
+        <fieldset>
+          <legend className="font-mono text-xs text-[--color-text-secondary] mb-3 tracking-wide">
+            Steps forward
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            <label className={`px-4 py-2.5 rounded-lg font-mono text-sm cursor-pointer border transition-all duration-200 ${stepClass(3)}`}>
+              <input
+                type="radio"
+                name="steps"
+                value={3}
+                checked={steps === 3}
+                onChange={() => setSteps(3)}
+                className="sr-only"
+              />
+              <span>3 steps</span>
+              <span className="text-[10px] opacity-60 block mt-0.5">7 nodes, quick scan</span>
             </label>
-            <div className="space-y-2">
-              {TIME_HORIZONS.map(th => (
-                <button
-                  key={th}
-                  onClick={() => setTimeHorizon(th)}
-                  className={`block w-full text-left px-3 py-2 rounded font-mono text-sm transition-colors ${
-                    timeHorizon === th
-                      ? 'bg-[#161616] text-[#eee] border border-[#333]'
-                      : 'text-[#555] hover:text-[#888] border border-transparent'
-                  }`}
-                >
-                  {th}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="font-mono text-xs text-[#555] block mb-3">
-              Check-in frequency
+            <label className={`px-4 py-2.5 rounded-lg font-mono text-sm cursor-pointer border transition-all duration-200 ${stepClass(4)}`}>
+              <input
+                type="radio"
+                name="steps"
+                value={4}
+                checked={steps === 4}
+                onChange={() => setSteps(4)}
+                className="sr-only"
+              />
+              <span>4 steps</span>
+              <span className="text-[10px] opacity-60 block mt-0.5">15 nodes, balanced</span>
             </label>
-            <div className="space-y-2">
-              {GRANULARITIES.map(g => (
-                <button
-                  key={g.value}
-                  onClick={() => setGranularity(g.value)}
-                  className={`block w-full text-left px-3 py-2 rounded transition-colors ${
-                    granularity === g.value
-                      ? 'bg-[#161616] border border-[#333]'
-                      : 'border border-transparent hover:bg-[#0d0d0d]'
-                  }`}
-                >
-                  <span className={`font-mono text-sm ${granularity === g.value ? 'text-[#eee]' : 'text-[#555]'}`}>
-                    {g.label}
-                  </span>
-                  <span className="font-mono text-xs text-[#333] ml-2">
-                    {g.description}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <label className={`px-4 py-2.5 rounded-lg font-mono text-sm cursor-pointer border transition-all duration-200 ${stepClass(5)}`}>
+              <input
+                type="radio"
+                name="steps"
+                value={5}
+                checked={steps === 5}
+                onChange={() => setSteps(5)}
+                className="sr-only"
+              />
+              <span>5 steps</span>
+              <span className="text-[10px] opacity-60 block mt-0.5">31 nodes, deep dive</span>
+            </label>
           </div>
-        </div>
+        </fieldset>
 
         {/* Submit */}
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-6 pt-2">
           <button
+            type="button"
             onClick={handleSubmit}
             disabled={!canSubmit || submitting}
-            className="font-serif text-lg tracking-tight px-10 py-4 bg-[#eee] text-[#080808] hover:bg-white disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+            className="font-display text-xl tracking-tight px-10 py-4 rounded-lg bg-[--color-accent] text-[--color-bg] hover:brightness-110 disabled:opacity-20 disabled:cursor-not-allowed transition-all duration-300 shadow-[0_0_30px_rgba(212,168,67,0.15)] hover:shadow-[0_0_40px_rgba(212,168,67,0.25)]"
           >
-            {submitting ? 'Analyzing...' : 'Fork Reality'}
+            {submitting ? 'Forking...' : 'Fork Reality'}
           </button>
-          <p className="font-serif text-xs text-[#333] italic max-w-xs">
-            The AI will analyze your decision, identify the people involved,
-            and generate the branching realities.
+          <p className="font-serif text-sm text-[--color-text-tertiary] italic max-w-xs leading-relaxed">
+            Each step forward is a moment where reality forks.
+            More steps = more branches to explore.
           </p>
         </div>
       </div>

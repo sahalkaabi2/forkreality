@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
-import { Source_Serif_4, IBM_Plex_Mono } from "next/font/google";
+import { Source_Serif_4, IBM_Plex_Mono, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
-import DevPanel from "@/components/shared/DevPanel";
+
+const display = Cormorant_Garamond({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+});
 
 const serif = Source_Serif_4({
   variable: "--font-serif",
@@ -17,7 +22,7 @@ const mono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: "FORKREALITY",
-  description: "Timeline navigation engine. Inhabit your futures before you choose one.",
+  description: "Map your probability field. Engineer your reality before the fork collapses.",
 };
 
 export default function RootLayout({
@@ -26,10 +31,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${serif.variable} ${mono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-[#080808] text-[#eeeeee]">
-        {children}
-        <DevPanel />
+    <html lang="en" className={`${display.variable} ${serif.variable} ${mono.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col bg-[--color-bg] text-[--color-text-primary]">
+        {/* Background texture */}
+        <div className="fixed inset-0 bg-radial-gradient pointer-events-none" />
+        <div className="fixed inset-0 bg-noise pointer-events-none" />
+        <div className="relative z-10 flex flex-col min-h-full">
+          {children}
+        </div>
       </body>
     </html>
   );
