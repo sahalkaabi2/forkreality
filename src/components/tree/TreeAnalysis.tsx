@@ -11,7 +11,7 @@ export default function TreeAnalysis({ analysis }: Props) {
   return (
     <div className="space-y-5">
       {/* Leverage Points */}
-      {analysis.leverage_points.length > 0 && (
+      {analysis.leverage_points?.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -51,7 +51,7 @@ export default function TreeAnalysis({ analysis }: Props) {
       )}
 
       {/* Upstream Actions */}
-      {analysis.upstream_actions.length > 0 && (
+      {analysis.upstream_actions?.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -103,14 +103,14 @@ export default function TreeAnalysis({ analysis }: Props) {
       )}
 
       {/* Hidden Dynamics + Critical Unknowns */}
-      {(analysis.hidden_dynamics.length > 0 || analysis.critical_unknowns.length > 0) && (
+      {(analysis.hidden_dynamics?.length > 0 || analysis.critical_unknowns?.length > 0) && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
           className="space-y-3"
         >
-          {analysis.hidden_dynamics.length > 0 && (
+          {analysis.hidden_dynamics?.length > 0 && (
             <div className="bg-[--color-surface] border border-[--color-warning]/15 rounded-lg p-3">
               <h3 className="font-mono text-[10px] text-[--color-warning] tracking-widest uppercase mb-2">
                 Hidden Dynamics
@@ -125,7 +125,7 @@ export default function TreeAnalysis({ analysis }: Props) {
               </ul>
             </div>
           )}
-          {analysis.critical_unknowns.length > 0 && (
+          {analysis.critical_unknowns?.length > 0 && (
             <div className="bg-[--color-surface] border border-[--color-danger]/15 rounded-lg p-3">
               <h3 className="font-mono text-[10px] text-[--color-danger] tracking-widest uppercase mb-2">
                 Critical Unknowns

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useRef, useCallback } from 'react';
 import { TreeNode } from '@/types';
 import { getProbabilityColor } from '@/lib/hooks';
 import { getTreeDepth, getMostProbablePathIds } from '@/lib/tree';
@@ -213,8 +213,54 @@ export default function ForkTreeView({ tree, selectedId, onSelectNode, onExpand,
     return node.id;
   }, [tree, hasEnoughDepth]);
 
+  // Drag-to-scroll state
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isDragging = useRef(false);
+  const dragStart = useRef({ x: 0, y: 0, scrollLeft: 0, scrollTop: 0 });
+
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    const el = containerRef.current;
+    if (!el) return;
+    isDragging.current = true;
+    dragStart.current = {
+      x: e.clientX,
+      y: e.clientY,
+      scrollLeft: el.scrollLeft,
+      scrollTop: el.scrollTop,
+    };
+    el.style.cursor = 'grabbing';
+    el.style.userSelect = 'none';
+  }, []);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (!isDragging.current) return;
+    const el = containerRef.current;
+    if (!el) return;
+    const dx = e.clientX - dragStart.current.x;
+    const dy = e.clientY - dragStart.current.y;
+    el.scrollLeft = dragStart.current.scrollLeft - dx;
+    el.scrollTop = dragStart.current.scrollTop - dy;
+  }, []);
+
+  const handleMouseUp = useCallback(() => {
+    isDragging.current = false;
+    const el = containerRef.current;
+    if (el) {
+      el.style.cursor = 'grab';
+      el.style.userSelect = '';
+    }
+  }, []);
+
   return (
-    <div className="overflow-auto h-full">
+    <div
+      ref={containerRef}
+      className="overflow-auto h-full"
+      style={{ cursor: 'grab' }}
+      onMouseDown={handleMouseDown}
+      onMouseMove={handleMouseMove}
+      onMouseUp={handleMouseUp}
+      onMouseLeave={handleMouseUp}
+    >
       <div
         className="relative"
         style={{

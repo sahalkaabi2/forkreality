@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import SetupScreen from '@/components/setup/SetupScreen';
 import DemoContextScreen from '@/components/demo/DemoContextScreen';
 import ForkTreeView from '@/components/tree/ForkTreeView';
+import TimelineFlowView, { TimelineFlowHandle } from '@/components/tree/TimelineFlowView';
 import TreeAnalysis from '@/components/tree/TreeAnalysis';
 import { useForkStream, getProbabilityColor } from '@/lib/hooks';
 import { findNode, getMostProbablePath, getTreeDepth } from '@/lib/tree';
@@ -27,6 +28,8 @@ export default function Home() {
   const [forkId, setForkId] = useState<string | null>(null);
   const [isDemo, setIsDemo] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'tree' | 'timeline'>('tree');
+  const timelineRef = useRef<TimelineFlowHandle>(null);
 
   // Live stream for real forks
   const stream = useForkStream(
@@ -142,6 +145,47 @@ export default function Home() {
                   complete
                 </span>
               )}
+              {/* View toggle */}
+              {tree && (
+                <div className="flex items-center gap-0.5 bg-[--color-surface] rounded-lg p-0.5 border border-[--color-border]">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('tree')}
+                    className={`font-mono text-[10px] px-3 py-1 rounded-md transition-all cursor-pointer ${
+                      viewMode === 'tree'
+                        ? 'bg-[--color-surface-elevated] text-[--color-accent]'
+                        : 'text-[--color-text-tertiary] hover:text-[--color-text-secondary]'
+                    }`}
+                  >
+                    Tree
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('timeline')}
+                    className={`font-mono text-[10px] px-3 py-1 rounded-md transition-all cursor-pointer ${
+                      viewMode === 'timeline'
+                        ? 'bg-[--color-surface-elevated] text-[--color-accent]'
+                        : 'text-[--color-text-tertiary] hover:text-[--color-text-secondary]'
+                    }`}
+                  >
+                    Timeline
+                  </button>
+                </div>
+              )}
+              {tree && viewMode === 'timeline' && (
+                <button
+                  type="button"
+                  onClick={() => timelineRef.current?.exportPNG()}
+                  className="flex items-center gap-1.5 font-mono text-[10px] px-3 py-1.5 rounded-lg border border-[--color-border] hover:border-[--color-accent]/50 text-[--color-text-tertiary] hover:text-[--color-accent] transition-colors cursor-pointer"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                  Export PNG
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleReset}
@@ -195,8 +239,8 @@ export default function Home() {
                 </div>
               )}
 
-              {/* Tree */}
-              {tree && (
+              {/* Tree / Timeline view */}
+              {tree && viewMode === 'tree' && (
                 <ForkTreeView
                   tree={tree}
                   selectedId={selectedId}
@@ -204,6 +248,14 @@ export default function Home() {
                   onExpand={expandNode}
                   expandingNodes={expandingNodes}
                   canExpand={isComplete}
+                />
+              )}
+              {tree && viewMode === 'timeline' && (
+                <TimelineFlowView
+                  ref={timelineRef}
+                  tree={tree}
+                  selectedId={selectedId}
+                  onSelectNode={setSelectedId}
                 />
               )}
             </div>
