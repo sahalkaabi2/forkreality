@@ -22,13 +22,15 @@ interface LayoutNode {
   x: number;
   y: number;
   depth: number;
+  parentProbability: number; // parent's absolute probability (for computing conditional %)
 }
 
 interface LayoutLine {
   key: string;
   x1: number; y1: number;
   x2: number; y2: number;
-  probability: number;
+  probability: number;       // absolute probability of child
+  conditionalProb: number;   // child probability relative to parent (0-1)
   childId: string;
 }
 
@@ -51,11 +53,11 @@ function computeLayout(tree: TreeNode): { nodes: LayoutNode[]; lines: LayoutLine
   const nodes: LayoutNode[] = [];
   const lines: LayoutLine[] = [];
 
-  function layout(node: TreeNode, d: number, leftBound: number, rightBound: number) {
+  function layout(node: TreeNode, d: number, leftBound: number, rightBound: number, parentProb: number) {
     const x = (leftBound + rightBound) / 2;
     const y = d * LEVEL_H + 40;
 
-    nodes.push({ node, x, y, depth: d });
+    nodes.push({ node, x, y, depth: d, parentProbability: parentProb });
 
     if (node.children.length === 2) {
       const mid = (leftBound + rightBound) / 2;
@@ -71,15 +73,16 @@ function computeLayout(tree: TreeNode): { nodes: LayoutNode[]; lines: LayoutLine
           x1: x, y1: y + NODE_H,
           x2: cx, y2: cy,
           probability: child.probability,
+          conditionalProb: node.probability > 0 ? child.probability / node.probability : 0,
           childId: child.id,
         });
 
-        layout(child, d + 1, cLeft, cRight);
+        layout(child, d + 1, cLeft, cRight, node.probability);
       });
     }
   }
 
-  layout(tree, 0, 0, totalWidth);
+  layout(tree, 0, 0, totalWidth, 1.0);
   return { nodes, lines, width: totalWidth, height: totalHeight };
 }
 
@@ -104,10 +107,13 @@ function NodeCard({
   isExpanding?: boolean;
   canExpand?: boolean;
 }) {
-  const { node, x, y, depth } = layoutNode;
-  const pColor = getProbabilityColor(node.probability);
-  const pct = Math.round(node.probability * 100);
+  const { node, x, y, depth, parentProbability } = layoutNode;
   const isRoot = depth === 0;
+  // Show conditional probability (relative to parent) for non-root nodes
+  // This makes sibling pairs always sum to 100%, which is intuitive
+  const conditionalProb = isRoot ? 1.0 : (parentProbability > 0 ? node.probability / parentProbability : 0);
+  const pColor = getProbabilityColor(conditionalProb);
+  const pct = Math.round(conditionalProb * 100);
   const isLeaf = node.children.length === 0;
 
   return (
@@ -161,6 +167,11 @@ function NodeCard({
             style={{ width: `${pct}%`, backgroundColor: pColor }}
           />
         </div>
+        {!isRoot && (
+          <p className="mt-1 font-mono text-[9px] text-[--color-text-muted]">
+            {Math.round(node.probability * 100)}% of all futures
+          </p>
+        )}
       </div>
 
       {isLeaf && canExpand && onExpand && (
@@ -220,7 +231,7 @@ export default function ForkTreeView({ tree, selectedId, onSelectNode, onExpand,
         >
           {layout.lines.map((line, i) => {
             const isOnPath = hasEnoughDepth && mostProbableIds.has(line.childId);
-            const pColor = isOnPath ? '#d4a843' : getProbabilityColor(line.probability);
+            const pColor = isOnPath ? '#d4a843' : getProbabilityColor(line.conditionalProb);
             const midY = (line.y1 + line.y2) / 2;
             return (
               <motion.path

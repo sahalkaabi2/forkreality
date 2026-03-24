@@ -7,9 +7,16 @@ export interface DecisionInput {
   decision: string;
   context: string;
   steps: number;             // steps forward to simulate (= tree depth)
+  enhanced?: boolean;        // enable grounded mode (LLM web search)
 }
 
 // ─── Tree Node ──────────────────────────────────────────────
+
+export interface NodeMetadata {
+  grounded: boolean;         // was research used for this node?
+  sources?: string[];        // URLs supporting this branch
+  base_rate_anchor?: string; // e.g. "anchored to 35% startup success rate"
+}
 
 export interface TreeNode {
   id: string;
@@ -17,6 +24,7 @@ export interface TreeNode {
   description: string;       // 1-2 sentences of what happens
   probability: number;       // 0.0-1.0, children always sum to parent
   children: TreeNode[];      // always 0 or 2 children
+  metadata?: NodeMetadata;   // present when enhanced mode used
 }
 
 // ─── Leverage Analysis ──────────────────────────────────────
@@ -42,9 +50,37 @@ export interface TreeAnalysis {
   critical_unknowns: string[];
 }
 
+// ─── Research (grounded mode) ────────────────────────────────
+
+export interface ResearchContext {
+  base_rates: { claim: string; value: string; source_url: string; relevance: string }[];
+  domain_facts: { fact: string; source_url: string; relevance: string }[];
+  precedents: { description: string; outcome: string; source_url: string }[];
+  risk_factors: { factor: string; severity: 'high' | 'medium' | 'low'; source_url: string }[];
+  current_events: { event: string; date: string; impact: string; source_url: string }[];
+  sources: { url: string; title: string }[];
+}
+
+// ─── Verification ────────────────────────────────────────────
+
+export interface VerificationResult {
+  adjustments: {
+    node_id: string;
+    original_probability: number;
+    adjusted_probability: number;
+    reason: string;
+    source_url: string;
+  }[];
+  flags: {
+    node_id: string;
+    issue: string;
+    severity: 'warning' | 'critical';
+  }[];
+}
+
 // ─── Fork (the central object) ──────────────────────────────
 
-export type ForkStatus = 'generating' | 'analyzing' | 'complete' | 'error';
+export type ForkStatus = 'researching' | 'generating' | 'verifying' | 'analyzing' | 'complete' | 'error';
 
 export interface Fork {
   id: string;
@@ -53,6 +89,7 @@ export interface Fork {
   input: DecisionInput;
   tree: TreeNode | null;
   analysis: TreeAnalysis | null;
+  research: ResearchContext | null;
   error?: string;
 }
 
@@ -62,6 +99,10 @@ export type SSEEvent =
   | { type: 'tree_snapshot'; tree: TreeNode }
   | { type: 'node_expanded'; parent_id: string; children: TreeNode[] }
   | { type: 'status_changed'; status: ForkStatus }
+  | { type: 'research_started' }
+  | { type: 'research_complete'; summary: string }
+  | { type: 'verification_started' }
+  | { type: 'verification_complete'; adjustments_count: number }
   | { type: 'analysis_complete'; analysis: TreeAnalysis }
   | { type: 'error'; error: string }
   | { type: 'keepalive' };

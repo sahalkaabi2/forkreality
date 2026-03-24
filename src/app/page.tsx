@@ -7,45 +7,65 @@ import ForkTreeView from '@/components/tree/ForkTreeView';
 import TreeAnalysis from '@/components/tree/TreeAnalysis';
 import { useForkStream, getProbabilityColor } from '@/lib/hooks';
 import { findNode, getMostProbablePath, getTreeDepth } from '@/lib/tree';
-import { DecisionInput, TreeNode } from '@/types';
+import { DecisionInput, TreeNode, TreeAnalysis as TreeAnalysisType, ForkStatus } from '@/types';
+import { DEMO_SCENARIO } from '@/lib/demo';
 import { motion, AnimatePresence } from 'framer-motion';
+
+function findParentOf(tree: TreeNode, targetId: string): TreeNode | null {
+  if (tree.children.some(c => c.id === targetId)) return tree;
+  for (const child of tree.children) {
+    const found = findParentOf(child, targetId);
+    if (found) return found;
+  }
+  return null;
+}
 
 type Screen = 'setup' | 'demo-context' | 'forking';
 
 export default function Home() {
   const [screen, setScreen] = useState<Screen>('setup');
   const [forkId, setForkId] = useState<string | null>(null);
+  const [isDemo, setIsDemo] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const { status, tree, analysis, error, expandNode, expandingNodes } = useForkStream(
-    screen === 'forking' ? forkId : null
+  // Live stream for real forks
+  const stream = useForkStream(
+    screen === 'forking' && !isDemo ? forkId : null
   );
+
+  // Use demo data or live stream
+  const status: ForkStatus = isDemo ? 'complete' : stream.status;
+  const tree: TreeNode | null = isDemo ? DEMO_SCENARIO.tree : stream.tree;
+  const analysis: TreeAnalysisType | null = isDemo ? DEMO_SCENARIO.analysis : stream.analysis;
+  const error = isDemo ? null : stream.error;
+  const expandNode = stream.expandNode;
+  const expandingNodes = stream.expandingNodes;
+  const researchSummary = stream.researchSummary;
 
   const handleForkCreated = (id: string) => {
     setForkId(id);
+    setIsDemo(false);
     setSelectedId(null);
     setScreen('forking');
   };
 
-  const handleDemoBegin = async (scenario: DecisionInput) => {
-    const res = await fetch('/api/fields', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ scenario }),
-    });
-    const { id } = await res.json();
-    setForkId(id);
+  const handleDemoBegin = () => {
+    setIsDemo(true);
+    setForkId(null);
     setSelectedId(null);
     setScreen('forking');
   };
 
   const handleReset = () => {
     setForkId(null);
+    setIsDemo(false);
     setSelectedId(null);
     setScreen('setup');
   };
 
+  const isResearching = status === 'researching';
   const isGenerating = status === 'generating';
+  const isVerifying = status === 'verifying';
   const isAnalyzing = status === 'analyzing';
   const isComplete = status === 'complete';
   const isError = status === 'error';
@@ -54,6 +74,11 @@ export default function Home() {
   const selectedNode = useMemo(() => {
     if (!tree || !selectedId) return null;
     return findNode(tree, selectedId);
+  }, [tree, selectedId]);
+
+  const selectedParent = useMemo(() => {
+    if (!tree || !selectedId || selectedId === 'root') return null;
+    return findParentOf(tree, selectedId);
   }, [tree, selectedId]);
 
   const mostProbablePath = useMemo(() => {
@@ -73,7 +98,7 @@ export default function Home() {
       )}
       {screen === 'demo-context' && (
         <div className="flex-1 overflow-y-auto">
-          <DemoContextScreen onBegin={handleDemoBegin} onBack={() => setScreen('setup')} />
+          <DemoContextScreen onBeginDemo={handleDemoBegin} onBack={() => setScreen('setup')} />
         </div>
       )}
       {screen === 'forking' && (
@@ -87,10 +112,22 @@ export default function Home() {
               </span>
             </div>
             <div className="flex items-center gap-4">
+              {isResearching && (
+                <span className="font-mono text-[11px] text-[--color-info] flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[--color-info] animate-pulse" />
+                  researching...
+                </span>
+              )}
               {isGenerating && (
                 <span className="font-mono text-[11px] text-[--color-accent] flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-[--color-accent] animate-pulse" />
                   building tree...
+                </span>
+              )}
+              {isVerifying && (
+                <span className="font-mono text-[11px] text-[--color-warning] flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[--color-warning] animate-pulse" />
+                  fact-checking...
                 </span>
               )}
               {isAnalyzing && (
@@ -119,13 +156,31 @@ export default function Home() {
           <div className="flex-1 flex overflow-hidden">
             {/* LEFT — Tree canvas */}
             <div className="flex-1 overflow-hidden flex flex-col">
+              {/* Research loading state */}
+              {isResearching && (
+                <div className="flex-1 flex items-center justify-center">
+                  <div className="text-center space-y-4 max-w-sm">
+                    <div className="w-10 h-10 border-2 border-[--color-info]/30 border-t-[--color-info] rounded-full animate-spin mx-auto" />
+                    <p className="font-display text-2xl font-light text-[--color-text-primary]">Researching reality...</p>
+                    <p className="font-serif text-sm text-[--color-text-tertiary]">
+                      Searching the web for statistics, base rates, and current events to ground predictions
+                    </p>
+                    {researchSummary && (
+                      <p className="font-mono text-xs text-[--color-info] mt-2">{researchSummary}</p>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Initial loading state */}
               {!tree && isGenerating && (
                 <div className="flex-1 flex items-center justify-center">
                   <div className="text-center space-y-4">
                     <div className="w-10 h-10 border-2 border-[--color-accent]/30 border-t-[--color-accent] rounded-full animate-spin mx-auto" />
                     <p className="font-display text-2xl font-light text-[--color-text-primary]">Forking reality...</p>
-                    <p className="font-serif text-sm text-[--color-text-tertiary]">Mapping the first branches</p>
+                    <p className="font-serif text-sm text-[--color-text-tertiary]">
+                      {researchSummary ? 'Mapping branches grounded in real-world data' : 'Mapping the first branches'}
+                    </p>
                   </div>
                 </div>
               )}
@@ -167,6 +222,7 @@ export default function Home() {
                     <SidebarNodeDetail
                       key={selectedId}
                       node={selectedNode}
+                      parentNode={selectedParent}
                       mostProbablePath={mostProbablePath}
                       onSelectNode={setSelectedId}
                     />
@@ -215,8 +271,17 @@ function SidebarMostProbable({
   path: TreeNode[];
   onSelectNode: (id: string) => void;
 }) {
+  const steps = path.slice(1).map((node, i) => {
+    const parent = path[i];
+    const conditionalPct = parent.probability > 0
+      ? Math.round((node.probability / parent.probability) * 100)
+      : 0;
+    return { node, conditionalPct };
+  });
+
+  // The leaf node's absolute probability = this entire path's likelihood out of all scenarios
   const leaf = path[path.length - 1];
-  const pct = Math.round(leaf.probability * 100);
+  const pathPct = Math.round(leaf.probability * 100);
 
   return (
     <motion.div
@@ -227,13 +292,11 @@ function SidebarMostProbable({
       <div className="flex items-center gap-2 mb-3">
         <div className="w-2 h-2 rounded-full bg-[--color-accent]" />
         <span className="font-mono text-[10px] text-[--color-accent] tracking-widest uppercase font-medium">
-          Most Probable Reality
+          Most Likely Path
         </span>
-        <div className="flex-1" />
-        <span className="font-mono text-xs text-[--color-accent] font-medium">{pct}%</span>
       </div>
       <div className="space-y-1">
-        {path.slice(1).map((node, i) => (
+        {steps.map(({ node, conditionalPct }, i) => (
           <button
             type="button"
             key={node.id}
@@ -241,19 +304,28 @@ function SidebarMostProbable({
             className="w-full text-left flex items-start gap-2 group cursor-pointer"
           >
             <span className="font-mono text-[10px] text-[--color-accent]/40 mt-0.5 shrink-0">
-              {i === path.length - 2 ? '└' : '├'}
+              {i === steps.length - 1 ? '└' : '├'}
             </span>
             <span className="font-serif text-[13px] text-[--color-text-secondary] group-hover:text-[--color-text-primary] transition-colors leading-tight">
               {node.label}
-              <span className="font-mono text-[10px] text-[--color-text-muted] ml-1.5">
-                {Math.round(node.probability * 100)}%
+              <span className="font-mono text-[10px] text-[--color-accent] ml-1.5">
+                {conditionalPct}%
               </span>
             </span>
           </button>
         ))}
       </div>
-      <p className="font-serif text-[11px] text-[--color-text-muted] mt-3 leading-relaxed">
-        Where reality is heading without intervention.
+      {/* Cumulative path probability */}
+      <div className="mt-3 pt-3 border-t border-[--color-border-subtle] flex items-center justify-between">
+        <p className="font-serif text-[11px] text-[--color-text-muted] leading-relaxed">
+          Overall path probability
+        </p>
+        <span className="font-mono text-xs text-[--color-accent] font-medium">
+          {pathPct}%
+        </span>
+      </div>
+      <p className="font-serif text-[11px] text-[--color-text-muted] mt-1 leading-relaxed">
+        This specific sequence has a {pathPct}% chance out of all possible futures.
       </p>
     </motion.div>
   );
@@ -263,16 +335,22 @@ function SidebarMostProbable({
 
 function SidebarNodeDetail({
   node,
+  parentNode,
   mostProbablePath,
   onSelectNode,
 }: {
   node: TreeNode;
+  parentNode: TreeNode | null;
   mostProbablePath: TreeNode[] | null;
   onSelectNode: (id: string) => void;
 }) {
   const isOnPath = mostProbablePath?.some(n => n.id === node.id) ?? false;
-  const pColor = getProbabilityColor(node.probability);
-  const pct = Math.round(node.probability * 100);
+  const isRoot = node.id === 'root';
+  // Conditional probability relative to parent
+  const conditionalProb = isRoot || !parentNode ? 1.0 :
+    (parentNode.probability > 0 ? node.probability / parentNode.probability : 0);
+  const pColor = getProbabilityColor(conditionalProb);
+  const pct = Math.round(conditionalProb * 100);
 
   return (
     <motion.div
@@ -301,12 +379,19 @@ function SidebarNodeDetail({
       </div>
 
       {/* Probability bar */}
-      <div className="w-full h-1.5 bg-[--color-border-subtle] rounded-full overflow-hidden mb-3">
+      <div className="w-full h-1.5 bg-[--color-border-subtle] rounded-full overflow-hidden mb-2">
         <div
           className="h-full rounded-full transition-all duration-500"
           style={{ width: `${pct}%`, backgroundColor: pColor }}
         />
       </div>
+
+      {/* Absolute path probability */}
+      {!isRoot && (
+        <p className="font-mono text-[10px] text-[--color-text-muted] mb-3">
+          {Math.round(node.probability * 100)}% of all scenarios reach this point
+        </p>
+      )}
 
       {/* Description */}
       <p className="font-serif text-sm text-[--color-text-secondary] leading-relaxed">
@@ -322,7 +407,8 @@ function SidebarNodeDetail({
           <div className="space-y-2 mt-2">
             {node.children.map(child => {
               const childOnPath = mostProbablePath?.some(n => n.id === child.id) ?? false;
-              const childPct = Math.round(child.probability * 100);
+              const childConditional = node.probability > 0 ? child.probability / node.probability : 0;
+              const childPct = Math.round(childConditional * 100);
               return (
                 <button
                   type="button"
@@ -340,7 +426,7 @@ function SidebarNodeDetail({
                     </span>
                     <div className="flex items-center gap-1.5">
                       {childOnPath && <span className="w-1.5 h-1.5 rounded-full bg-[--color-accent]" />}
-                      <span className="font-mono text-[11px] font-medium" style={{ color: getProbabilityColor(child.probability) }}>
+                      <span className="font-mono text-[11px] font-medium" style={{ color: getProbabilityColor(childConditional) }}>
                         {childPct}%
                       </span>
                     </div>

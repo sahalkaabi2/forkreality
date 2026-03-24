@@ -1,0 +1,286 @@
+{
+  "tree": {
+    "id": "root",
+    "label": "What will happen to the world economy if global se...",
+    "description": "What will happen to the world economy if global sea shipping capacity drops to 50%? Major shipping routes are disrupted and the world must now operate with half its maritime freight capacity. This affects everything: energy, food, manufacturing, trade balances, and geopolitics.",
+    "probability": 1,
+    "children": [
+      {
+        "id": "root-0",
+        "label": "Severe Global Recession",
+        "description": "Import-dependent nations experience acute energy, food and component shortages as freight rates quadruple, causing global GDP to contract 8-12% and triggering widespread factory closures.",
+        "probability": 0.65,
+        "children": [
+          {
+            "id": "root-0-0",
+            "label": "Supply Chains Regionalize",
+            "description": "Manufacturers shift to nearshoring and regional suppliers while nations invest in rail and alternative routes, stabilizing GDP after initial 10% contraction with permanently higher costs.",
+            "probability": 0.4,
+            "children": [
+              {
+                "id": "root-0-0-0",
+                "label": "Regional Blocs Stabilize",
+                "description": "World economy divides into self-reliant blocs using enhanced rail and short-sea routes, enabling GDP to recover to 92% of pre-crisis levels within 4 years while food and energy shortages resolve in most regions.",
+                "probability": 0.24,
+                "children": [
+                  {
+                    "id": "root-0-0-0-0",
+                    "label": "Technological Breakthroughs Emerge",
+                    "description": "The push for self-reliance spurs rapid advances in rail infrastructure, electric shipping, and additive manufacturing, enabling more efficient regional economies and lifting global GDP to 98% of pre-crisis levels within 5 years.",
+                    "probability": 0.14,
+                    "children": []
+                  },
+                  {
+                    "id": "root-0-0-0-1",
+                    "label": "Geopolitical Conflicts Arise",
+                    "description": "Rivalries over scarce resources and key rail routes between major blocs trigger sanctions and trade disputes, undermining stabilization and causing GDP to stall at 87% with persistent shortages in import-dependent regions.",
+                    "probability": 0.1,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "root-0-0-1",
+                "label": "Persistent Inflationary Pressure",
+                "description": "Higher permanent logistics costs drive sustained 4-6% annual inflation in imported goods, forcing central banks to maintain elevated interest rates and slowing global GDP growth to 1.2% long-term.",
+                "probability": 0.16,
+                "children": [
+                  {
+                    "id": "root-0-0-1-0",
+                    "label": "Gradual Adaptation Occurs",
+                    "description": "Firms invest in regional rail corridors, nearshoring, and digital logistics optimization, easing bottlenecks over 3-4 years. Inflation eases to 3-4% and global GDP growth rises to 1.7% as supply chains stabilize under the new capacity constraint.",
+                    "probability": 0.09,
+                    "children": []
+                  },
+                  {
+                    "id": "root-0-0-1-1",
+                    "label": "Geopolitical Conflicts Escalate",
+                    "description": "Nations compete aggressively for remaining shipping slots, triggering incidents at chokepoints and new trade barriers. Inflation climbs to 7-8%, growth falls below 0.8%, and several import-dependent economies enter multi-year contractions.",
+                    "probability": 0.07,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "root-0-1",
+            "label": "Trade Conflicts Escalate",
+            "description": "Nations impose export controls on food and energy, leading to hoarding, diplomatic crises over remaining routes, and additional 5-8% GDP losses from retaliatory measures.",
+            "probability": 0.25,
+            "children": [
+              {
+                "id": "root-0-1-0",
+                "label": "Regional Blocs Form",
+                "description": "Major economies create closed trade alliances prioritizing internal shipping, shifting 40% of remaining freight to overland rail and air routes while locking out non-members.",
+                "probability": 0.15,
+                "children": [
+                  {
+                    "id": "root-0-1-0-0",
+                    "label": "Blocs Adapt Supply Chains",
+                    "description": "Member economies expand rail and air capacity along internal routes, achieving 55% replacement of lost sea freight for essentials and stabilizing industrial output within alliances at 6-8% below pre-crisis levels.",
+                    "probability": 0.09,
+                    "children": []
+                  },
+                  {
+                    "id": "root-0-1-0-1",
+                    "label": "Non-Member Economies Decline",
+                    "description": "Excluded countries encounter prolonged import shortages of fuel and components, forcing factory shutdowns and 15-20% GDP drops while they pivot to limited local substitutes and costly spot-market shipping.",
+                    "probability": 0.06,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "root-0-1-1",
+                "label": "Naval Incidents Erupt",
+                "description": "Disputes over remaining routes lead to limited naval clashes near the Strait of Malacca and Hormuz, sinking tankers and further cutting effective capacity by 15%.",
+                "probability": 0.1,
+                "children": [
+                  {
+                    "id": "root-0-1-1-0",
+                    "label": "Escalation to Blockades",
+                    "description": "US and Chinese naval forces increase presence in the Straits, resulting in de facto blockades that halt most tanker traffic for weeks and drive oil prices above $180 per barrel.",
+                    "probability": 0.03,
+                    "children": []
+                  },
+                  {
+                    "id": "root-0-1-1-1",
+                    "label": "Diplomatic Ceasefire",
+                    "description": "Economic panic forces involved nations to accept UN-brokered safe passage agreements with multinational escorts, stabilizing remaining routes and capping further capacity loss at 5%.",
+                    "probability": 0.07,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "root-1",
+        "label": "Forced Regionalization",
+        "description": "Countries rapidly expand nearshoring, rail corridors and domestic production to offset half the lost capacity, resulting in persistently higher costs but stabilizing essential trade within 18 months.",
+        "probability": 0.35,
+        "children": [
+          {
+            "id": "root-1-0",
+            "label": "Successful Regional Adaptation",
+            "description": "Nearshoring, rail corridors, and domestic production effectively offset capacity loss, allowing essential goods to flow with 25% higher costs and global GDP growth settling at 1.5% annually after 18 months.",
+            "probability": 0.21,
+            "children": [
+              {
+                "id": "root-1-0-0",
+                "label": "Enduring Regional Equilibrium",
+                "description": "World settles into stable but fragmented trade with persistent 25% higher costs, 1.5% annual GDP growth, and stronger intra-regional supply chains in North America, Europe, and Asia.",
+                "probability": 0.13,
+                "children": [
+                  {
+                    "id": "root-1-0-0-0",
+                    "label": "Strengthened Regional Blocs",
+                    "description": "Major economic regions become more self-reliant with robust intra-regional supply chains for energy, food, and manufacturing, maintaining stable 1.5% global GDP growth despite ongoing 25% higher costs and reduced inter-regional trade.",
+                    "probability": 0.08,
+                    "children": []
+                  },
+                  {
+                    "id": "root-1-0-0-1",
+                    "label": "Geopolitical Trade Conflicts",
+                    "description": "Tensions over limited shipping capacity trigger export restrictions and retaliatory tariffs between regions, slowing GDP growth to 0.8% annually and increasing volatility in commodity prices.",
+                    "probability": 0.05,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "root-1-0-1",
+                "label": "Innovation Boosted Growth",
+                "description": "Investments in rail networks, nearshore automation, and short-sea shipping reduce net costs to 15%, lifting global GDP growth to 2.1% annually by year four.",
+                "probability": 0.08,
+                "children": [
+                  {
+                    "id": "root-1-0-1-0",
+                    "label": "Widespread Industrial Revival",
+                    "description": "Rail networks and nearshore automation expand rapidly in North America, Europe, and East Asia, creating 12 million new manufacturing jobs and locking in 2.1% global GDP growth with stable supply of food and energy by year six.",
+                    "probability": 0.05,
+                    "children": []
+                  },
+                  {
+                    "id": "root-1-0-1-1",
+                    "label": "Persistent Cost Drag",
+                    "description": "Rail and short-sea investments reach only 60% of target capacity due to permitting delays and skilled labor shortages, keeping net freight costs at 20% above baseline and limiting global GDP growth to 1.7% annually after year four.",
+                    "probability": 0.03,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "root-1-1",
+            "label": "Uneven Regional Shortages",
+            "description": "Regionalization stabilizes core economies but fails for highly import-dependent nations, causing energy and food shortages that trigger localized recessions and migration pressures in Europe and parts of Asia.",
+            "probability": 0.14,
+            "children": [
+              {
+                "id": "root-1-1-0",
+                "label": "Deepened Economic Contraction",
+                "description": "Europe and Asia face extended energy rationing and food price spikes over 30%, causing factory shutdowns, 4-7% GDP losses in affected countries, and sustained outward migration to more self-sufficient nations.",
+                "probability": 0.09,
+                "children": [
+                  {
+                    "id": "root-1-1-0-0",
+                    "label": "Prolonged Regional Recession",
+                    "description": "Europe and Asia see the initial 4-7% GDP losses extend into a second and third year with sustained factory shutdowns and unemployment above 12%, further increasing migration to self-sufficient nations like the US and Australia while reducing global demand for manufactured goods.",
+                    "probability": 0.05,
+                    "children": []
+                  },
+                  {
+                    "id": "root-1-1-0-1",
+                    "label": "Partial Trade Adaptation",
+                    "description": "Governments prioritize remaining shipping for energy and food while expanding rail corridors and air freight for high-value items, capping further GDP losses at 2% after the initial hit and slowing migration flows within 18 months.",
+                    "probability": 0.04,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "root-1-1-1",
+                "label": "Targeted Supply Pivots",
+                "description": "Import-dependent nations prioritize rail corridors from stable suppliers and expand domestic energy and farming output, reducing acute shortages within two years while locking in 15-25% higher baseline logistics costs.",
+                "probability": 0.05,
+                "children": [
+                  {
+                    "id": "root-1-1-1-0",
+                    "label": "Inflationary Adaptation",
+                    "description": "Economies integrate the 15-25% higher logistics costs into new baselines via monetary adjustments and local production expansion, stabilizing global GDP growth at 1-2% below pre-crisis trends with trade volumes settling at 65-75% of prior levels.",
+                    "probability": 0.03,
+                    "children": []
+                  },
+                  {
+                    "id": "root-1-1-1-1",
+                    "label": "Persistent Sector Gaps",
+                    "description": "Rail and domestic capacity proves insufficient for specialized high-value goods like electronics components and pharmaceuticals, causing recurring shortages and 8-12% output drops in affected manufacturing sectors through year four.",
+                    "probability": 0.02,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "analysis": {
+    "leverage_points": [
+      {
+        "node_path": "Severe Global Recession \u2192 Trade Conflicts Escalate \u2192 Naval Incidents Erupt",
+        "impact": "Small diplomatic interventions here prevent extra 15% capacity loss and $180 oil, shifting entire tree from deep contraction to stabilization paths",
+        "score": 9,
+        "mechanism": "Triggers either blockades (worst GDP outcomes) or ceasefires (route stabilization), amplifying or dampening all downstream shortages and conflicts"
+      },
+      {
+        "node_path": "Severe Global Recession \u2192 Supply Chains Regionalize \u2192 Regional Blocs Stabilize",
+        "impact": "Modest policy push toward rail investment raises GDP recovery from 87% to 98% within 5 years across multiple leaves",
+        "score": 8,
+        "mechanism": "Decides whether blocs pursue tech breakthroughs or fall into resource rivalries, controlling long-term inflation and growth trajectories"
+      },
+      {
+        "node_path": "Forced Regionalization \u2192 Uneven Regional Shortages \u2192 Deepened Economic Contraction",
+        "impact": "Early targeted aid to import-dependent nations cuts migration and recession depth, converting 4-7% losses into 2% capped outcomes",
+        "score": 7,
+        "mechanism": "Determines if shortages cascade into multi-year unemployment or are mitigated by prioritized rail and domestic production ramps"
+      }
+    ],
+    "upstream_actions": [
+      {
+        "action": "Stockpile 6-12 months of critical energy, food, and manufacturing components while diversifying suppliers across continents",
+        "timing": "Immediately, complete within next 4 months",
+        "why": "Buffers initial shortages, tilting root probability 10-15% away from Severe Global Recession toward Forced Regionalization",
+        "priority": "critical"
+      },
+      {
+        "action": "Lobby governments and invest personally in rail corridor projects and nearshoring incentives in home region",
+        "timing": "Launch advocacy and capital allocation in next 60 days",
+        "why": "Accelerates regional adaptation, increasing odds of Successful Regional Adaptation and Innovation Boosted Growth branches",
+        "priority": "high"
+      },
+      {
+        "action": "Support or join diplomatic working groups focused on chokepoint protocols and UN safe-passage frameworks",
+        "timing": "Before any capacity drop materializes, engage within 3 months",
+        "why": "Reduces probability of Naval Incidents Erupt and Geopolitical Conflicts paths by fostering early cooperation mechanisms",
+        "priority": "critical"
+      }
+    ],
+    "hidden_dynamics": [
+      "Geopolitical cooperation vs conflict at chokepoints is the dominant multiplier of economic damage across 70% of terminal leaves",
+      "Success of adaptation is heavily determined by pre-existing regional self-sufficiency rather than the absolute capacity drop",
+      "Technological and rail investment responses only emerge strongly after initial stabilization, not during acute shortage phase"
+    ],
+    "critical_unknowns": [
+      "Speed and political feasibility of scaling rail and short-sea alternatives to replace 40% of lost maritime volume",
+      "Whether major powers treat remaining shipping as a shared or zero-sum resource, especially in Hormuz and Malacca",
+      "Extent to which air freight and additive manufacturing can substitute for high-value goods under sustained high costs"
+    ]
+  }
+}

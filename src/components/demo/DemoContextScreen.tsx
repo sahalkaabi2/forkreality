@@ -1,22 +1,13 @@
 'use client';
 
-import { useState } from 'react';
-import { DecisionInput } from '@/types';
 import { DEMO_SCENARIO } from '@/lib/demo';
 
 interface Props {
-  onBegin: (scenario: DecisionInput) => void;
+  onBeginDemo: () => void;
   onBack: () => void;
 }
 
-export default function DemoContextScreen({ onBegin, onBack }: Props) {
-  const [starting, setStarting] = useState(false);
-
-  const handleBegin = () => {
-    setStarting(true);
-    onBegin(DEMO_SCENARIO.scenario);
-  };
-
+export default function DemoContextScreen({ onBeginDemo, onBack }: Props) {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-6 py-16">
       <div className="w-full max-w-3xl space-y-12 animate-fade-up">
@@ -49,7 +40,7 @@ export default function DemoContextScreen({ onBegin, onBack }: Props) {
         {/* The Decision */}
         <div className="bg-[--color-surface] border border-[--color-border] rounded-xl p-6 accent-bar-left pl-8">
           <label className="font-mono text-[11px] text-[--color-accent] tracking-widest uppercase block mb-4">
-            The Fork Point
+            The Scenario
           </label>
           <p className="font-serif text-base text-[--color-text-primary] leading-relaxed">
             {DEMO_SCENARIO.scenario.decision}
@@ -72,14 +63,14 @@ export default function DemoContextScreen({ onBegin, onBack }: Props) {
             How forking works
           </label>
           <div className="space-y-3 font-serif text-sm text-[--color-text-secondary]">
-            <p className="text-[--color-text-primary]">The AI will map this decision into a binary tree:</p>
+            <p className="text-[--color-text-primary]">The AI maps this scenario into a binary probability tree:</p>
             <div className="space-y-2.5 mt-4">
               {[
-                { n: '01', label: 'Map the fork', desc: 'split the decision into two paths' },
+                { n: '01', label: 'Map the fork', desc: 'split into two possible futures at each step' },
                 { n: '02', label: 'Expand each branch', desc: 'what happens next? two outcomes at every node' },
-                { n: '03', label: 'Assign probabilities', desc: 'weight each branch based on your context' },
+                { n: '03', label: 'Assign probabilities', desc: 'weight each branch based on real-world context' },
                 { n: '04', label: 'Find leverage points', desc: 'which nodes shift the most downstream probability' },
-                { n: '05', label: 'Upstream actions', desc: 'what to do now to tilt the field before it collapses' },
+                { n: '05', label: 'Upstream actions', desc: 'what to do now to tilt outcomes before they collapse' },
               ].map(item => (
                 <div key={item.n} className="flex items-start gap-3">
                   <span className="font-mono text-[10px] text-[--color-accent] mt-1 w-5 shrink-0">{item.n}</span>
@@ -96,16 +87,18 @@ export default function DemoContextScreen({ onBegin, onBack }: Props) {
         {/* Begin */}
         <div className="text-center space-y-6 pt-4">
           <div className="font-mono text-xs text-[--color-text-tertiary]">
-            {DEMO_SCENARIO.scenario.steps} steps forward
+            {DEMO_SCENARIO.scenario.steps} steps forward · 31 nodes · pre-generated
           </div>
 
           <button
-            onClick={handleBegin}
-            disabled={starting}
-            className="font-display text-xl tracking-tight px-14 py-4 rounded-lg bg-[--color-accent] text-[--color-bg] hover:brightness-110 disabled:opacity-30 transition-all duration-300 shadow-[0_0_30px_rgba(212,168,67,0.15)] hover:shadow-[0_0_40px_rgba(212,168,67,0.25)]"
+            onClick={onBeginDemo}
+            className="font-display text-xl tracking-tight px-14 py-4 rounded-lg bg-[--color-accent] text-[--color-bg] hover:brightness-110 transition-all duration-300 shadow-[0_0_30px_rgba(212,168,67,0.15)] hover:shadow-[0_0_40px_rgba(212,168,67,0.25)]"
           >
-            {starting ? 'Forking...' : 'Fork This Reality'}
+            View the Forked Reality
           </button>
+          <p className="font-serif text-xs text-[--color-text-muted]">
+            No API key needed — this demo uses pre-generated results
+          </p>
         </div>
       </div>
     </div>

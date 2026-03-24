@@ -33,6 +33,7 @@ export function useForkStream(forkId: string | null) {
   const [analysis, setAnalysis] = useState<TreeAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [expandingNodes, setExpandingNodes] = useState<Set<string>>(new Set());
+  const [researchSummary, setResearchSummary] = useState<string | null>(null);
 
   useEffect(() => {
     if (!forkId) return;
@@ -54,6 +55,10 @@ export function useForkStream(forkId: string | null) {
 
         if (data.type === 'status_changed' && data.status) {
           setStatus(data.status);
+        }
+
+        if (data.type === 'research_complete' && data.summary) {
+          setResearchSummary(data.summary);
         }
 
         if (data.type === 'analysis_complete') {
@@ -99,7 +104,7 @@ export function useForkStream(forkId: string | null) {
     }
   }, [forkId]);
 
-  return { status, tree, analysis, error, expandNode, expandingNodes };
+  return { status, tree, analysis, error, expandNode, expandingNodes, researchSummary };
 }
 
 // ─── Probability color ──────────────────────────────────────

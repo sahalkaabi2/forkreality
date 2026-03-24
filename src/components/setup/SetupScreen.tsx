@@ -12,6 +12,7 @@ export default function SetupScreen({ onForkCreated, onDemoSelected }: Props) {
   const [decision, setDecision] = useState('');
   const [context, setContext] = useState('');
   const [steps, setSteps] = useState(4);
+  const [enhanced, setEnhanced] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const canSubmit = decision.length >= 80;
@@ -23,6 +24,7 @@ export default function SetupScreen({ onForkCreated, onDemoSelected }: Props) {
       decision,
       context,
       steps,
+      enhanced,
     };
     const res = await fetch('/api/fields', {
       method: 'POST',
@@ -31,7 +33,7 @@ export default function SetupScreen({ onForkCreated, onDemoSelected }: Props) {
     });
     const { id } = await res.json();
     onForkCreated(id);
-  }, [decision, context, steps, onForkCreated]);
+  }, [decision, context, steps, enhanced, onForkCreated]);
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-6">
@@ -127,6 +129,39 @@ export default function SetupScreen({ onForkCreated, onDemoSelected }: Props) {
             <span>deep</span>
           </div>
         </div>
+
+        {/* Enhanced mode toggle */}
+        <button
+          type="button"
+          onClick={() => setEnhanced(prev => !prev)}
+          className="w-full flex items-center justify-between p-4 rounded-lg border bg-[--color-surface] cursor-pointer hover:border-[--color-border-hover] transition-all duration-300 text-left"
+          style={{ borderColor: enhanced ? 'var(--color-accent-dim)' : 'var(--color-border)' }}
+        >
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs text-[--color-text-secondary] tracking-wide">
+                Grounded mode
+              </span>
+              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[--color-accent-glow] text-[--color-accent] border border-[--color-accent]/20">
+                ENHANCED
+              </span>
+            </div>
+            <p className="font-serif text-xs text-[--color-text-tertiary] leading-relaxed">
+              Searches the web for real statistics, base rates, and current events to ground predictions in reality.
+            </p>
+          </div>
+          <div
+            className={`relative w-10 h-5 rounded-full transition-colors duration-300 flex-shrink-0 ml-4 ${
+              enhanced ? 'bg-[--color-accent]' : 'bg-[--color-border]'
+            }`}
+          >
+            <div
+              className={`absolute top-0.5 w-4 h-4 rounded-full bg-[--color-bg] shadow transition-transform duration-300 ${
+                enhanced ? 'translate-x-5' : 'translate-x-0.5'
+              }`}
+            />
+          </div>
+        </button>
 
         {/* Submit */}
         <div className="flex items-center gap-6 pt-2">

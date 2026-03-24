@@ -1,23 +1,27 @@
 // FORKREALITY — Built-in Demo Scenario
+// Pre-generated tree + analysis so the demo loads instantly without API calls.
 
-import { DecisionInput } from '@/types';
+import { DecisionInput, TreeNode, TreeAnalysis } from '@/types';
+import demoData from './demo-data.json';
 
 export interface DemoScenario {
   id: string;
   title: string;
   tagline: string;
   scenario: DecisionInput;
+  tree: TreeNode;
+  analysis: TreeAnalysis;
 }
 
 export const DEMO_SCENARIO: DemoScenario = {
-  id: 'stay-or-start',
-  title: 'Stay at my job or start my own startup?',
-  tagline: 'The decision that changes everything — stability vs. the unknown.',
+  id: 'shipping-crisis',
+  title: 'What if global shipping drops to 50%?',
+  tagline: 'Sea routes carry 80-90% of world trade. What happens when half that capacity vanishes overnight?',
   scenario: {
-    decision: `I have to decide whether to continue in my current Director role or leave to start my own startup. The job is stable, well-paying, and I'm good at it — but I feel like I'm building someone else's vision instead of my own. The startup idea is real and I've been thinking about it for months. I have domain expertise, I see a gap in the market, and I believe I can build something meaningful. But leaving means giving up a guaranteed income, benefits, and a title I worked years to earn — for something that might not work.`,
-
-    context: `I'm currently a Director at a company. I've been developing an AI-powered internal platform called aiOS. I have experience building products and leading teams. The startup would be in a space I know well. I don't have co-founders lined up yet but I have a network of talented people I could potentially recruit. My financial situation is stable but not unlimited — I'd need to be strategic about runway. The market timing feels right but windows don't stay open forever.`,
-
+    decision: `What will happen to the world economy if global sea shipping capacity drops to 50%? Major shipping routes are disrupted and the world must now operate with half its maritime freight capacity. This affects everything: energy, food, manufacturing, trade balances, and geopolitics.`,
+    context: `Global maritime shipping carries roughly 80-90% of world trade by volume. Key chokepoints include the Strait of Hormuz (oil), Suez Canal (Europe-Asia trade), Strait of Malacca (Asian trade), and Panama Canal (Americas). A 50% reduction would mean severe bottlenecks, skyrocketing freight costs, and forced prioritization of what gets shipped. Countries dependent on imports (energy, food, raw materials) would be hit hardest. Some regions are more self-sufficient than others. This scenario affects every sector: energy, agriculture, manufacturing, technology, finance, and geopolitics.`,
     steps: 4,
   },
+  tree: demoData.tree as TreeNode,
+  analysis: demoData.analysis as TreeAnalysis,
 };
